@@ -45,4 +45,7 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // Pin the test JVM time zone. Some Windows setups report the legacy
+    // "Asia/Calcutta" name, which the Postgres 17 image rejects on connect.
+    systemProperty("user.timezone", "UTC")
 }
