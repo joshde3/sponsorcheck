@@ -36,11 +36,12 @@ Status: **Accepted**. Plan approved by Joshua on 22 Nov 2026.
 - **Decision:** The job pings healthchecks.io only after a successful, validated import. No ping in the expected window means an email.
 - **Why:** This catches every kind of failure (crash, format change, scheduler stopped) with one mechanism and no code that has to run correctly when everything else is broken.
 
-## D7. Matching: normalise, then exact, then alias, then trigram
-- **Decision:** Normalise (NFKD, lower-case, `&`→`and`, punctuation, per-country legal suffixes, "t/a" split). Look up exact match, then a curated alias table, then Postgres `pg_trgm` similarity (GIN index) re-scored with token-set similarity in Java.
-- **Why:** Explainable, indexable, handles typos and suffix noise, and runs inside the database we already have.
+## D7. Matching: normalise, then exact, then trigram
+- **Decision:** Normalise (NFKD, lower-case, `&`→`and`, punctuation, per-country legal suffixes, "t/a" split). Look up an exact match on the normalised name (B-tree index), and only if there is none, Postgres `pg_trgm` similarity using the `%` operator (GIN index). The score is pg_trgm's `similarity()`, used as is.
+- **Why:** Explainable, indexable, handles typos and suffix noise, and runs inside the database we already have. pg_trgm builds trigrams per word, so word order doesn't change the score (`similarity('acme foods', 'foods acme') = 1`).
 - **Rejected:** Plain Levenshtein (no index, bad with reordered words). Embeddings (opaque, extra hosting, overkill).
-- **Guardrail:** If the top two candidates score within 0.05, answer "several possible matches".
+- **Guardrail:** If the top two candidates score within 0.05, answer "several possible matches" (see D22).
+- **Changed:** 5 Dec 2026. Dropped the planned Java "token-set" re-scoring, because pg_trgm already ignores word order and a second score would be one more thing to explain and tune. Deferred the curated alias table until real misses show which aliases are needed; an empty table adds a query and nothing else.
 
 ## D8. Extension permissions: fixed job-site hosts plus `activeTab`
 - **Decision:** Host permissions only for LinkedIn, Indeed, Glassdoor, Seek and our API. Careers pages use `activeTab` via the popup's "Check this company".
@@ -100,3 +101,16 @@ Status: **Accepted**. Plan approved by Joshua on 22 Nov 2026.
 ## D20. Import outcomes: SUCCEEDED, REJECTED, FAILED, recorded in `import_run`
 - **Decision:** REJECTED means the download worked but the data looked wrong (format changed, too few rows). FAILED means something crashed (network, bug). Both keep the old data. The import command exits with code 0 only on SUCCEEDED.
 - **Why:** The two need different responses. REJECTED usually means updating the parser; FAILED is often temporary. The exit code lets Railway show the run as failed, and the healthchecks.io ping (D6) is sent only on success.
+
+## D21. Lookup API: `GET /v1/check?country=GB&name=...`
+- **Decision:** One read-only GET endpoint. It returns `outcome` (MATCH, POSSIBLE_MATCHES, NO_MATCH), `dataAsOf`, and up to 5 companies. Each company is the register lines grouped by legal name and town, with every route and rating it holds. Errors are RFC 9457 problem details (`{"status":400,"detail":"..."}`). Unknown country is 400, a country never imported is 503, and names over 200 characters are 400.
+- **Why GET:** It reads and changes nothing, so browsers and a CDN can cache it later, and it is easy to try with `curl`.
+- **Why group by legal name and town:** The register has one line per route (D19), but the user asks about a company. Two lines with the same name in different towns are kept apart, because they can be different organisations.
+- **Why "t/a" on the query side too:** A job post might show "X t/a Y". We try each name and keep the better answer.
+- **Trade-off:** Versioning in the path (`/v1`) means a breaking change is a new path and the old one must stay until old extension versions are gone.
+- **Measured:** With 140,000 synthetic rows, the `%` query uses the GIN index and runs in about 0.6 ms. Writing it as `similarity(...) > 0.3` instead does a full scan in about 220 ms, because only the operator can use the index.
+
+## D22. When to say MATCH: score at least 0.6 and a clear winner
+- **Decision:** MATCH needs the best company to score at least 0.6 and beat the runner-up by more than 0.05. Anything weaker, or a near tie, is POSSIBLE_MATCHES with the candidates listed. Exact normalised matches score 1.0, so two different companies with the same name are also a near tie.
+- **Why:** A wrong MATCH makes someone apply to a company that doesn't sponsor. Showing a short list for the user to pick costs one glance. Examples from the tests: "Deliveroo Hopp" scores 0.81 against "deliveroo hop" (MATCH). "Monzo" scores 0.55 against "monzo bank" (POSSIBLE_MATCHES). "Barclays" scores 0.75 against "barclays bank" and 0.6 against "barclays bank uk", so it is a MATCH for Barclays Bank PLC.
+- **Trade-off:** Short brand names on job posts ("Monzo", "Tesco") often land in POSSIBLE_MATCHES, because pg_trgm's score falls as the register name gets longer. The thresholds were chosen from a handful of examples. They should be re-checked against real job-post names once the extension logs misses.
