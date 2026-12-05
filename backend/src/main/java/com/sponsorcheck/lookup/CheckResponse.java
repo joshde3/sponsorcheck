@@ -1,0 +1,27 @@
+package com.sponsorcheck.lookup;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * The answer to "is this employer on the sponsor register?".
+ *
+ * @param outcome  MATCH: one clear company. POSSIBLE_MATCHES: several close names, or only weak ones,
+ *                 so the user has to pick. NO_MATCH: nothing similar on the register.
+ * @param dataAsOf when the register was published, so the user can judge how fresh the answer is (D4)
+ */
+public record CheckResponse(String country, String query, Outcome outcome, LocalDate dataAsOf,
+                            List<SponsorMatch> matches) {
+
+    public enum Outcome { MATCH, POSSIBLE_MATCHES, NO_MATCH }
+
+    public enum MatchType { EXACT, SIMILAR }
+
+    /** One company: its register lines grouped by legal name and town, with every route it may sponsor on. */
+    public record SponsorMatch(String legalName, String town, MatchType matchType, double score,
+                               List<Route> routes) {
+    }
+
+    public record Route(String route, String rating) {
+    }
+}
