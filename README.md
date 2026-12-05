@@ -9,7 +9,7 @@ A Chrome extension (Manifest V3) that shows whether the employer on the job post
 | Folder | What |
 |---|---|
 | `backend/` | Spring Boot API (`GET /v1/check`) and the register import job. Java 21, Gradle, Postgres |
-| `extension/` | Chrome extension (weekend 3) |
+| `extension/` | Chrome extension (Manifest V3, TypeScript). Build and load it: see `extension/README.md` |
 | `DECISIONS.md` | Every design decision, why, and what it costs |
 
 ## Run the backend locally

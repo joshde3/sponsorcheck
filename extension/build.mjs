@@ -1,0 +1,45 @@
+// Builds dist/, the folder you load in chrome://extensions ("Load unpacked").
+//
+//   npm run build                                              -> API at http://localhost:8080
+//   SPONSORCHECK_API_BASE=https://api.example.com npm run build -> API at that URL
+//
+// esbuild bundles each entry point into one plain script. Content scripts can't use ES module
+// imports, and Chrome Web Store forbids loading code from a server, so everything ships bundled.
+import * as esbuild from 'esbuild';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+
+const apiBase = (process.env.SPONSORCHECK_API_BASE ?? 'http://localhost:8080').replace(/\/+$/, '');
+const apiOrigin = new URL(apiBase).origin; // throws on a malformed URL, failing the build early
+
+await rm('dist', { recursive: true, force: true });
+await mkdir('dist', { recursive: true });
+
+// The manifest is written here, not copied, so the API URL is set in one place: the service
+// worker's fetch target and the host permission that lets it call the API without CORS.
+const manifest = JSON.parse(await readFile('manifest.json', 'utf8'));
+manifest.host_permissions = [`${apiOrigin}/*`];
+await writeFile('dist/manifest.json', JSON.stringify(manifest, null, 2));
+
+await copyFile('src/popup/popup.html', 'dist/popup.html');
+await copyFile('src/popup/popup.css', 'dist/popup.css');
+
+const options = {
+  entryPoints: {
+    background: 'src/background/serviceWorker.ts',
+    content: 'src/content/content.ts',
+    popup: 'src/popup/popup.ts',
+  },
+  outdir: 'dist',
+  bundle: true,
+  format: 'iife',
+  target: 'chrome120',
+  sourcemap: 'linked',
+  define: { __API_BASE__: JSON.stringify(apiBase) },
+  logLevel: 'info',
+};
+
+if (process.argv.includes('--watch')) {
+  await (await esbuild.context(options)).watch();
+} else {
+  await esbuild.build(options);
+}

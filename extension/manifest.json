@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Sponsor Check",
+  "version": "0.1.0",
+  "description": "Shows whether the employer on the job post you're viewing is on a public visa sponsor register.",
+  "permissions": ["storage", "activeTab", "scripting"],
+  "host_permissions": [],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Sponsor Check" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.linkedin.com/*", "https://*.indeed.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

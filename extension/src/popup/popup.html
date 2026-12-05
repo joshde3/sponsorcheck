@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sponsor Check</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <h1>Sponsor Check</h1>
+    <form id="form">
+      <label for="name">Company name</label>
+      <div class="row">
+        <input id="name" name="name" autocomplete="off" maxlength="200" required />
+        <button type="submit">Check this company</button>
+      </div>
+      <p id="source" class="muted"></p>
+    </form>
+    <section id="result" aria-live="polite"></section>
+    <p id="disclaimer" class="muted"></p>
+    <!-- MV3 extension pages forbid inline script, so the code lives in popup.js. -->
+    <script src="popup.js"></script>
+  </body>
+</html>

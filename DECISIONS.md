@@ -44,9 +44,10 @@ Status: **Accepted**. Plan approved by Joshua on 22 Nov 2026.
 - **Changed:** 5 Dec 2026. Dropped the planned Java "token-set" re-scoring, because pg_trgm already ignores word order and a second score would be one more thing to explain and tune. Deferred the curated alias table until real misses show which aliases are needed; an empty table adds a query and nothing else.
 
 ## D8. Extension permissions: fixed job-site hosts plus `activeTab`
-- **Decision:** Host permissions only for LinkedIn, Indeed, Glassdoor, Seek and our API. Careers pages use `activeTab` via the popup's "Check this company".
+- **Decision:** The content script runs only on LinkedIn and Indeed (Glassdoor and Seek come in weekend 4), and `host_permissions` lists only our API. Careers pages use `activeTab` via the popup's "Check this company". Permissions: `storage`, `activeTab`, `scripting`.
 - **Why:** Chrome Web Store minimum-permission policy, and avoids the "all websites" install warning.
 - **Trade-off:** On careers pages the user has to click once. No automatic badge there.
+- **Detail (5 Dec 2026):** The LinkedIn match is the whole site (`www.linkedin.com/*`), not just `/jobs/*`, because LinkedIn moves from the feed to a job without a page load, and Chrome only injects content scripts on real page loads. The job sites don't need `host_permissions`: a content script's `matches` is enough to run there, and gives the same install warning. Adding a site in an update makes Chrome disable the extension until the user accepts the new warning, so every site should be in the manifest before the store launch.
 
 ## D9. Company detection: JSON-LD first, then per-site selectors, then manual
 - **Why:** schema.org `JobPosting.hiringOrganization.name` is on many job pages and careers platforms, so one parser covers many sites. Site selectors break when sites redesign, so they are the second choice.
@@ -114,3 +115,32 @@ Status: **Accepted**. Plan approved by Joshua on 22 Nov 2026.
 - **Decision:** MATCH needs the best company to score at least 0.6 and beat the runner-up by more than 0.05. Anything weaker, or a near tie, is POSSIBLE_MATCHES with the candidates listed. Exact normalised matches score 1.0, so two different companies with the same name are also a near tie.
 - **Why:** A wrong MATCH makes someone apply to a company that doesn't sponsor. Showing a short list for the user to pick costs one glance. Examples from the tests: "Deliveroo Hopp" scores 0.81 against "deliveroo hop" (MATCH). "Monzo" scores 0.55 against "monzo bank" (POSSIBLE_MATCHES). "Barclays" scores 0.75 against "barclays bank" and 0.6 against "barclays bank uk", so it is a MATCH for Barclays Bank PLC.
 - **Trade-off:** Short brand names on job posts ("Monzo", "Tesco") often land in POSSIBLE_MATCHES, because pg_trgm's score falls as the register name gets longer. The thresholds were chosen from a handful of examples. They should be re-checked against real job-post names once the extension logs misses.
+
+## D23. Extension build: TypeScript bundled with esbuild, no UI framework
+- **Decision:** Plain TypeScript, bundled by a short `build.mjs` using esbuild into three scripts (content script, service worker, popup). The popup is hand-written DOM code. Tests use Vitest with jsdom.
+- **Why a bundler at all:** Content scripts can't use ES module `import`, and the Chrome Web Store forbids loading code from a server, so each entry must ship as one self-contained file.
+- **Why esbuild and not Vite with a Chrome-extension plugin:** Three entry points need no dev server or plugin magic. The whole build is one readable file, and it runs in milliseconds.
+- **Why no Angular or React:** The popup is one form and one result box. A framework would add tens of kilobytes and a second build pipeline to explain.
+- **Trade-off:** Hand-written DOM code gets tedious as the UI grows. If the settings and licence screens (weekend 5) make the popup much bigger, revisit with a small library such as Preact.
+
+## D24. Only the service worker calls the API
+- **Decision:** The content script and popup send a message (`{type:"check", name, country}`) to the service worker, which calls `GET /v1/check` and returns the answer.
+- **Why:** Since Chrome 85 a content script's `fetch` counts as coming from the page's origin (linkedin.com), so it is blocked by CORS unless our API allows that origin. The service worker's requests to a host in `host_permissions` skip CORS, so the API needs no CORS settings. It is also one place for the cache, shared by every tab and the popup.
+- **Trade-off:** Message-passing code between three contexts. MV3 service workers are stopped after about 30 seconds idle, so nothing may be kept in memory there (see D25).
+
+## D25. Cache answers for 24 hours in `chrome.storage.local`
+- **Decision:** Answers are stored under `check:<country>:<lower-cased name>` with a timestamp and reused for 24 hours. Errors are never cached. Expired entries are deleted when the browser starts.
+- **Why:** The register changes at most daily, LinkedIn re-renders the same job many times, and from weekend 5 cached answers won't count against the free quota (D12). `storage.local` survives the service worker being stopped, and a browser restart, where an in-memory map wouldn't.
+- **Trade-off:** An answer can be up to 24 hours older than the API's data. The badge always shows the register date (`dataAsOf`), so the user can see it.
+
+## D26. The badge: a fixed corner box in a shadow root, text only
+- **Decision:** One small box fixed to the bottom-right corner of the page, inside a shadow root, plus a ✓ / ? / ✗ / ! mark on the toolbar icon for that tab. Every value from the API or the page is set with `textContent`, never `innerHTML`. Every result shows the register date and the disclaimer.
+- **Why a corner box and not next to the company name (the plan's first idea):** It works the same on every site, including pages where the name came from JSON-LD and there is no element to attach to, and it survives LinkedIn re-rendering the job card. Shadow DOM keeps the job site's CSS out of the badge and ours out of the site.
+- **Why `textContent`:** A company name is text from someone else. Put through `innerHTML`, a name like `<img onerror=...>` would run script inside LinkedIn. A test pins this.
+- **Trade-off:** The box is less visibly tied to the name, so it repeats "Job post shows X" to make the link clear.
+
+## D27. The API address is fixed at build time
+- **Decision:** `SPONSORCHECK_API_BASE` (default `http://localhost:8080`) is baked into the service worker by esbuild, and `build.mjs` writes the same host into the manifest's `host_permissions`.
+- **Why:** One setting controls both places that must agree. A user-editable API address would need the extension to ask for permission to arbitrary hosts at run time, which is more code and a harder store review for no user benefit.
+- **Trade-off:** Pointing the extension at another server means rebuilding it. That only matters to developers.
+
