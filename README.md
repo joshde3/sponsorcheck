@@ -22,6 +22,15 @@ cd backend && ./gradlew bootRun
 curl localhost:8080/actuator/health
 ```
 
+Check a company (after an import):
+
+```bash
+curl 'localhost:8080/v1/check?country=GB&name=Monzo%20Bank'
+# {"country":"GB","query":"Monzo Bank","outcome":"MATCH","dataAsOf":"2026-11-19",
+#  "matches":[{"legalName":"Monzo Bank Limited","town":"London","matchType":"EXACT","score":1.0,
+#              "routes":[{"route":"Skilled Worker","rating":"Worker (A rating)"}, ...]}]}
+```
+
 Run one import (what the Railway cron job runs), then exit:
 
 ```bash

@@ -1,6 +1,9 @@
 spring:
   application:
     name: sponsorcheck
+  mvc:
+    problemdetails:
+      enabled: true   # errors as RFC 9457 JSON: {"status":400,"detail":"..."}
   datasource:
     # Values come from environment variables (see .env.example). No secrets in git.
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/sponsorcheck}
