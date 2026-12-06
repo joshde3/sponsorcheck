@@ -1,6 +1,7 @@
 import { DISCLAIMER } from '../shared/config';
 import { PICKER_COUNTRIES, countryName } from '../shared/countries';
 import type { CheckResult, Detection, DetectionSource, Message } from '../shared/types';
+import { stamp } from '../shared/stamp';
 import { formatDate, verdictFor } from '../shared/wording';
 
 /**
@@ -79,7 +80,9 @@ async function detectInActiveTab(): Promise<Detection | null> {
 
 async function check(name: string, country: string | null): Promise<void> {
   if (!name) return;
-  result.replaceChildren(text('p', 'muted', `Checking ${name}…`));
+  const pending = text('div', 'verdict pending');
+  pending.append(stamp(document, 'pending'), text('p', 'headline', `Checking ${name}…`));
+  result.replaceChildren(pending);
   const message: Message = { type: 'check', name, country };
   renderResult((await chrome.runtime.sendMessage(message)) as CheckResult);
 }
@@ -87,29 +90,37 @@ async function check(name: string, country: string | null): Promise<void> {
 function renderResult(r: CheckResult): void {
   const v = verdictFor(r);
   const box = text('div', `verdict ${v.tone}`);
-  box.append(text('div', 'headline', v.headline));
+  box.append(stamp(document, v.tone), text('p', 'headline', v.headline));
 
   if (r.status === 'answer') {
     // Show every candidate with its routes, so the user can pick the right one on POSSIBLE_MATCHES.
-    for (const m of r.response.matches) {
-      const item = text('div', 'match');
-      const score = m.matchType === 'EXACT' ? 'exact name' : `${Math.round(m.score * 100)}% similar`;
-      item.append(text('div', '', `${m.legalName}${m.town ? `, ${m.town}` : ''} (${score})`));
-      const routes = text('ul', '');
-      for (const route of m.routes) routes.append(text('li', '', `${route.route}: ${route.rating}`));
-      item.append(routes);
-      box.append(item);
+    if (r.response.matches.length > 0) {
+      const list = text('ul', 'matches');
+      for (const m of r.response.matches) {
+        const item = text('li', 'match');
+        const head = text('div', 'match-name', m.legalName);
+        head.append(text('span', 'match-score', m.matchType === 'EXACT' ? 'Exact name' : `${Math.round(m.score * 100)}% similar`));
+        item.append(head);
+        if (m.town) item.append(text('div', 'match-town', m.town));
+        const routes = text('ul', 'routes');
+        for (const route of m.routes) routes.append(text('li', '', `${route.route}: ${route.rating}`));
+        item.append(routes);
+        list.append(item);
+      }
+      box.append(list);
     }
-    if (r.response.outcome === 'NO_MATCH') box.append(text('div', '', v.detail));
-    box.append(text('div', 'muted', `Register as of ${formatDate(r.response.dataAsOf)}.`));
+    if (r.response.outcome === 'NO_MATCH') box.append(text('p', 'detail', v.detail));
+    box.append(text('p', 'asof', `Register as of ${formatDate(r.response.dataAsOf)}`));
   } else {
-    box.append(text('div', '', v.detail));
+    if (v.detail) box.append(text('p', 'detail', v.detail));
     if (v.link) {
       const a = text('a', '', v.link.text) as HTMLAnchorElement;
       a.href = v.link.href;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      box.append(a);
+      const p = text('p', 'detail');
+      p.append(a);
+      box.append(p);
     }
   }
   result.replaceChildren(box);

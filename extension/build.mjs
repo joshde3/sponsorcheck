@@ -24,6 +24,10 @@ await writeFile('dist/manifest.json', JSON.stringify(manifest, null, 2));
 
 await copyFile('src/popup/popup.html', 'dist/popup.html');
 await copyFile('src/popup/popup.css', 'dist/popup.css');
+// Public Sans (OFL), bundled so the popup never fetches a font from the web (D31).
+await mkdir('dist/fonts', { recursive: true });
+await copyFile('node_modules/@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2', 'dist/fonts/public-sans.woff2');
+await copyFile('node_modules/@fontsource-variable/public-sans/LICENSE', 'dist/fonts/OFL.txt'); // the OFL asks for its text alongside the font
 
 const options = {
   entryPoints: {
