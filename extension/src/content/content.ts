@@ -31,6 +31,8 @@ function start(): void {
     const found = detectCompany(document, location.hostname);
     if (found?.name === current?.name) return;
     current = found;
+    // Visible in the job page's DevTools console, to see what detection found.
+    console.debug('[Sponsor Check] company:', found ? `${found.name} (${found.source})` : 'none found');
     if (!found) {
       removeBadge(document);
       return;

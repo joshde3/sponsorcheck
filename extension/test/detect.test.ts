@@ -56,3 +56,40 @@ describe('detectCompany', () => {
     expect(detectCompany(doc, 'notindeed.com')).toBeNull();
   });
 });
+
+describe('LinkedIn without known class names (late-2026 layout)', () => {
+  // Shaped like the current job view: generated class names, a logo link with no text,
+  // the company link above the job title, and other company links further down the page.
+  const layout = `
+    <main>
+      <div class="a1b2c3">
+        <div class="x9y8"><a href="https://www.linkedin.com/company/apple/life/"><img alt=""></a>
+          <a href="https://www.linkedin.com/company/apple/life/"> Apple </a></div>
+        <h1 class="q7w8">Software Engineer - Java, Spring Boot and Microservices</h1>
+      </div>
+      <section><h2>People you can reach out to</h2>
+        <a href="https://www.linkedin.com/company/infosys/">Infosys</a></section>
+    </main>`;
+
+  it('finds the company link next to the job title', () => {
+    expect(detectCompany(page(layout), 'www.linkedin.com')).toEqual({ name: 'Apple', source: 'site-selector' });
+  });
+
+  it('falls back to the tab title "<job> | <company> | LinkedIn"', () => {
+    const doc = page('<main><h1>Software Engineer</h1></main>');
+    doc.title = 'Software Engineer - Java | Apple | LinkedIn';
+    expect(detectCompany(doc, 'www.linkedin.com')?.name).toBe('Apple');
+  });
+
+  it('prefers the job title over earlier hidden h2 headings', () => {
+    const doc = page('<header><div><h2 class="sr-only">Notifications</h2><a href="/company/other/">Other Co</a></div></header>' + layout);
+    expect(detectCompany(doc, 'www.linkedin.com')?.name).toBe('Apple');
+  });
+
+  it('ignores two-part titles such as "Feed | LinkedIn"', () => {
+    const doc = page('<main></main>');
+    doc.title = '(3) Feed | LinkedIn';
+    expect(detectCompany(doc, 'www.linkedin.com')).toBeNull();
+  });
+});
+

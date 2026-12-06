@@ -14,9 +14,11 @@ const apiOrigin = new URL(apiBase).origin; // throws on a malformed URL, failing
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist', { recursive: true });
 
+// manifest.template.json is not named manifest.json on purpose: loading extension/ instead of
+// extension/dist then fails with "manifest file is missing" instead of a confusing error.
 // The manifest is written here, not copied, so the API URL is set in one place: the service
 // worker's fetch target and the host permission that lets it call the API without CORS.
-const manifest = JSON.parse(await readFile('manifest.json', 'utf8'));
+const manifest = JSON.parse(await readFile('manifest.template.json', 'utf8'));
 manifest.host_permissions = [`${apiOrigin}/*`];
 await writeFile('dist/manifest.json', JSON.stringify(manifest, null, 2));
 

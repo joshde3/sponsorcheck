@@ -12,8 +12,9 @@ npm run build            # writes dist/, calling the API at http://localhost:808
 # or: SPONSORCHECK_API_BASE=https://<your-api-host> npm run build
 ```
 
-Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick
-`extension/dist`. After a rebuild, click the reload icon on the extension's card.
+You need Node.js 22 or later (`node -v`). Then open `chrome://extensions`, turn on **Developer mode**,
+click **Load unpacked** and pick **`extension/dist`**, not `extension/`. `dist/` only exists after a
+build, and it isn't in git. After a rebuild, click the reload icon on the extension's card.
 
 Run the backend locally first (see the main README), with one UK import done, so the API has data.
 
