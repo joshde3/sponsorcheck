@@ -29,7 +29,7 @@ Run the backend locally first (see the main README), with one UK import done, so
 
 | File | Job |
 |---|---|
-| `src/detect/` | Finds the company name: JSON-LD `JobPosting` first, then per-site selectors (D9) |
+| `src/detect/` | Finds the company name: JSON-LD `JobPosting`, then per-site rules, then the careers platform's web address (D9) |
 | `src/content/` | Runs in the job page: detection, re-detection when LinkedIn switches jobs, the badge |
 | `src/background/` | Service worker: the only code that calls the API, plus the 24-hour cache |
 | `src/popup/` | Manual check, and the way in on pages outside our host list (`activeTab`, D8) |

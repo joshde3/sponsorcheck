@@ -28,7 +28,7 @@ function start(): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const run = () => {
-    const found = detectCompany(document, location.hostname);
+    const found = detectCompany(document, location.href);
     if (found?.name === current?.name) return;
     current = found;
     // Visible in the job page's DevTools console, to see what detection found.
@@ -54,7 +54,7 @@ function start(): void {
   // The popup asks what we found, to pre-fill its text box.
   chrome.runtime.onMessage.addListener((message: Message, _sender, sendResponse) => {
     if (message.type !== 'get-detection') return false;
-    sendResponse(detectCompany(document, location.hostname));
+    sendResponse(detectCompany(document, location.href));
     return false;
   });
 

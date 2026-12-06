@@ -52,6 +52,19 @@ Status: **Accepted**. Plan approved by Joshua on 22 Nov 2026.
 ## D9. Company detection: JSON-LD first, then per-site selectors, then manual
 - **Why:** schema.org `JobPosting.hiringOrganization.name` is on many job pages and careers platforms, so one parser covers many sites. Site selectors break when sites redesign, so they are the second choice.
 - **Changed (6 Dec 2026):** On the first real test, logged-in LinkedIn had no JSON-LD and none of the class-name selectors matched, because its current layout uses generated class names that change with each release. LinkedIn now also tries two rules that don't depend on class names: the `/company/...` link closest to the job title heading, then the tab title (`<job> | <company> | LinkedIn`). Lesson: prefer what the page means (links, headings, titles) over how it is styled.
+- **Changed (6 Dec 2026), careers sites:** A Target job on Workday gave "No company found": no JSON-LD in the page, and it isn't a site we have rules for. Most employers' careers pages run on a handful of applicant tracking systems, and each puts the employer's account id in the URL. So the last automatic step reads it from the address (`src/detect/atsUrl.ts`):
+
+  | Platform | Signal | Example |
+  |---|---|---|
+  | Workday | first part of the host name | `target.wd5.myworkdayjobs.com` → target |
+  | Workday (other domain) | path after `/recruiting/` | `wd3.myworkdaysite.com/recruiting/wellsfargo/...` → wellsfargo |
+  | Greenhouse | first path segment, or `?for=` on the embedded form | `boards.greenhouse.io/monzo/jobs/1` → monzo |
+  | Lever | first path segment | `jobs.lever.co/deliveroo-hop/...` → deliveroo hop |
+  | Ashby | first path segment | `jobs.ashbyhq.com/synthesia/...` |
+  | SmartRecruiters | first path segment, CamelCase split | `jobs.smartrecruiters.com/BoschGroup/...` → Bosch Group |
+  | Workable | first path segment | `apply.workable.com/marks_and_spencer/...` → marks and spencer |
+
+  **Why last:** the id is a short name the employer picked ("target", "wellsfargo"), not its legal name, so JSON-LD and page rules win when they find something. The popup says the name was guessed from the web address, so the user knows to check it. **Why the URL at all:** URL formats are part of each platform's public links, so they change far less often than page markup. **Not changed:** these sites still use the popup (`activeTab`, D8). Adding them to the content script would show the badge automatically, but every careers platform would then appear in the install warning.
 
 ## D10. Payments: Paddle (still to confirm when applying)
 - **Decision (proposed):** Paddle as merchant of record.

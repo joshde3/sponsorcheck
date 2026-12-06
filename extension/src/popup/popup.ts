@@ -1,5 +1,5 @@
 import { DEFAULT_COUNTRY, DISCLAIMER } from '../shared/config';
-import type { CheckResult, Detection, Message } from '../shared/types';
+import type { CheckResult, Detection, DetectionSource, Message } from '../shared/types';
 import { formatDate, verdictFor } from '../shared/wording';
 
 /**
@@ -19,6 +19,12 @@ form.addEventListener('submit', (event) => {
   event.preventDefault();
   void check(input.value.trim(), null);
 });
+
+const SOURCE_LABELS: Record<DetectionSource, string> = {
+  'json-ld': 'Found in the job post data.',
+  'site-selector': 'Found on this page.',
+  url: "Guessed from the careers site's web address, which may be a short name.",
+};
 
 void prefill();
 
@@ -52,9 +58,7 @@ async function detectInActiveTab(): Promise<Detection | null> {
 
 async function check(name: string, detection: Detection | null): Promise<void> {
   if (!name) return;
-  source.textContent = detection
-    ? `Found on this page (${detection.source === 'json-ld' ? 'job post data' : 'page layout'}). Edit it if it's wrong.`
-    : '';
+  source.textContent = detection ? `${SOURCE_LABELS[detection.source]} Edit it if it's wrong.` : '';
   result.replaceChildren(text('p', 'muted', `Checking ${name}…`));
   const message: Message = { type: 'check', name, country: DEFAULT_COUNTRY };
   renderResult((await chrome.runtime.sendMessage(message)) as CheckResult);

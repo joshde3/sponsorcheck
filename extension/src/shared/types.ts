@@ -30,7 +30,7 @@ export type CheckResult =
   | { ok: false; error: string };
 
 /** Where the company name came from, so the popup can say "found on the page" vs "typed by you". */
-export type DetectionSource = 'json-ld' | 'site-selector';
+export type DetectionSource = 'json-ld' | 'site-selector' | 'url';
 
 export interface Detection {
   name: string;
