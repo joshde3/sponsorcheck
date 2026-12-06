@@ -87,9 +87,9 @@ public class LookupService {
         }
         List<SponsorMatch> companies = groupByCompany(rows, type);
         if (type == MatchType.SIMILAR && decide(companies) != Outcome.MATCH) {
-            SponsorMatch brand = uniqueBrandMatch(normalised, companies);
-            if (brand != null) {
-                return new CheckResponse(country, query, Outcome.MATCH, dataAsOf, List.of(brand));
+            List<SponsorMatch> brand = uniqueBrandMatch(normalised, companies);
+            if (!brand.isEmpty()) {
+                return new CheckResponse(country, query, Outcome.MATCH, dataAsOf, brand);
             }
         }
         return new CheckResponse(country, query, decide(companies), dataAsOf, trim(companies));
@@ -102,18 +102,23 @@ public class LookupService {
      * company on the register has that shape, it is the employer. If two do ("Barclays Bank" and
      * "Barclays Bank UK"), we can't tell them apart, and the usual rules (D22) decide.
      */
-    static SponsorMatch uniqueBrandMatch(String normalisedQuery, List<SponsorMatch> companies) {
+    static List<SponsorMatch> uniqueBrandMatch(String normalisedQuery, List<SponsorMatch> companies) {
         if (normalisedQuery.length() < 3) {
-            return null;   // "bt", "hp": too short to trust as a prefix
+            return List.of();   // "bt", "hp": too short to trust as a prefix
         }
         List<SponsorMatch> brandShaped = companies.stream()
                 .filter(company -> isBrandPlusExtraWords(normalisedQuery, company.legalName()))
                 .toList();
-        if (brandShaped.size() != 1) {
-            return null;
+        // One legal name can be listed in several towns ("Monzo Bank Ltd", London and Cardiff), and
+        // grouping (D21) makes those separate entries. UK company names are unique at Companies House,
+        // so the same normalised legal name is one employer: count names, not entries.
+        long distinctNames = brandShaped.stream().map(c -> NameNormaliser.normalise(c.legalName())).distinct().count();
+        if (distinctNames != 1) {
+            return List.of();
         }
-        SponsorMatch only = brandShaped.getFirst();
-        return new SponsorMatch(only.legalName(), only.town(), MatchType.BRAND, only.score(), only.routes());
+        return brandShaped.stream()
+                .map(c -> new SponsorMatch(c.legalName(), c.town(), MatchType.BRAND, c.score(), c.routes()))
+                .toList();
     }
 
     /** True for ("monzo", "Monzo Bank Ltd") and ("acme", "Acme UK Holdings Limited"), false for ("acme", "Acme Foods Ltd"). */

@@ -10,9 +10,10 @@ import type { CheckResponse } from '../shared/types';
  */
 export const TTL_MS = 24 * 60 * 60 * 1000;
 const PREFIX = 'check:';
-// Bump when the API's answers change meaning, so old cached answers are ignored (v2: brand matches, D32).
+// Bump when the API's answers change meaning, so old cached answers are ignored (v2: brand matches, D32;
+// v3: brand matches across towns).
 // Old entries still start with PREFIX, so prune() removes them once they expire.
-const VERSION = 'v2:';
+const VERSION = 'v3:';
 
 interface Entry {
   storedAt: number;
