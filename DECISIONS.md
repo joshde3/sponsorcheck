@@ -145,3 +145,8 @@ Status: **Accepted**. Plan approved by Joshua on 22 Nov 2026.
 - **Why:** One setting controls both places that must agree. A user-editable API address would need the extension to ask for permission to arbitrary hosts at run time, which is more code and a harder store review for no user benefit.
 - **Trade-off:** Pointing the extension at another server means rebuilding it. That only matters to developers.
 
+## D28. The backend always runs in UTC
+- **Decision:** `main()` sets the JVM's default time zone to UTC before Spring starts. Tests already did this in `build.gradle.kts`.
+- **Why:** The Postgres JDBC driver sends the JVM's time zone when it connects. Some Windows machines in India report the old name "Asia/Calcutta", which the Postgres 17 image rejects (`invalid value for parameter "TimeZone"`), so the app couldn't start there. One fixed zone also makes `import_run` timestamps and logs read the same on a laptop and on Railway (which runs in UTC). Register dates (`dataAsOf`) are plain dates, so they don't change.
+- **Trade-off:** Local logs show UTC, not local time (India is UTC+5:30). Setting it in code, not as a `-Duser.timezone` flag, means it can't be forgotten in a run configuration, but it also can't be overridden from outside without a code change.
+
