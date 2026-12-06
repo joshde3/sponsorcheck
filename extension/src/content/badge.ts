@@ -22,7 +22,8 @@ const STYLE = `
          border: 1px solid #d0d7de; border-left-width: 6px; border-radius: 8px;
          box-shadow: 0 4px 12px rgba(0,0,0,.15); padding: 10px 28px 10px 12px; }
   .yes { border-left-color: #1a7f37; } .maybe { border-left-color: #9a6700; }
-  .no { border-left-color: #b42318; } .error, .pending { border-left-color: #6e7781; }
+  .no { border-left-color: #b42318; } .none, .pending { border-left-color: #6e7781; }
+  a { color: #0969da; }
   .headline { font-weight: 600; }
   .muted { color: #57606a; font-size: 12px; margin-top: 4px; }
   ul { margin: 4px 0 0; padding-left: 18px; }
@@ -53,21 +54,26 @@ export function showPending(doc: Document, company: string): void {
 }
 
 export function showResult(doc: Document, company: string, result: CheckResult): void {
-  if (!result.ok) {
-    render(doc, 'error', [el(doc, 'div', 'headline', 'Sponsor Check'), el(doc, 'div', 'muted', result.error)]);
-    return;
-  }
-  const r = result.response;
-  const v = verdictFor(r);
+  const v = verdictFor(result);
   const parts = [el(doc, 'div', 'headline', v.headline), el(doc, 'div', '', v.detail)];
 
-  if (r.outcome === 'POSSIBLE_MATCHES') {
-    const list = el(doc, 'ul', '');
-    for (const m of r.matches.slice(0, 3)) list.appendChild(el(doc, 'li', '', m.legalName));
-    parts.push(list);
+  if (v.link) {
+    const a = el(doc, 'a', '', v.link.text) as HTMLAnchorElement;
+    a.href = v.link.href; // a constant from countries.ts, never from the page or the API
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    parts.push(a);
   }
-  parts.push(el(doc, 'div', 'muted', `Job post shows "${company}". Register as of ${formatDate(r.dataAsOf)}.`));
-  parts.push(el(doc, 'div', 'muted', DISCLAIMER));
+  if (result.status === 'answer') {
+    const r = result.response;
+    if (r.outcome === 'POSSIBLE_MATCHES') {
+      const list = el(doc, 'ul', '');
+      for (const m of r.matches.slice(0, 3)) list.appendChild(el(doc, 'li', '', m.legalName));
+      parts.push(list);
+    }
+    parts.push(el(doc, 'div', 'muted', `Job post shows "${company}". Register as of ${formatDate(r.dataAsOf)}.`));
+  }
+  if (result.status === 'answer' || result.status === 'no-register') parts.push(el(doc, 'div', 'muted', DISCLAIMER));
   render(doc, v.tone, parts);
 }
 

@@ -41,12 +41,12 @@ describe('detectCompany', () => {
       ld({ '@type': 'JobPosting', hiringOrganization: { name: 'From JSON-LD' } }) +
         '<div data-testid="inlineHeader-companyName"><a>From selector</a></div>',
     );
-    expect(detectCompany(doc, 'https://uk.indeed.com/viewjob?jk=1')).toEqual({ name: 'From JSON-LD', source: 'json-ld' });
+    expect(detectCompany(doc, 'https://uk.indeed.com/viewjob?jk=1')).toMatchObject({ name: 'From JSON-LD', source: 'json-ld' });
   });
 
   it('falls back to the LinkedIn selector when there is no JSON-LD', () => {
     const doc = page('<div class="job-details-jobs-unified-top-card__company-name"><a> Deliveroo </a></div>');
-    expect(detectCompany(doc, 'https://www.linkedin.com/jobs/view/1/')).toEqual({ name: 'Deliveroo', source: 'site-selector' });
+    expect(detectCompany(doc, 'https://www.linkedin.com/jobs/view/1/')).toMatchObject({ name: 'Deliveroo', source: 'site-selector' });
   });
 
   it('uses the Indeed selector on Indeed hosts only', () => {
@@ -72,7 +72,7 @@ describe('LinkedIn without known class names (late-2026 layout)', () => {
     </main>`;
 
   it('finds the company link next to the job title', () => {
-    expect(detectCompany(page(layout), 'https://www.linkedin.com/jobs/view/1/')).toEqual({ name: 'Apple', source: 'site-selector' });
+    expect(detectCompany(page(layout), 'https://www.linkedin.com/jobs/view/1/')).toMatchObject({ name: 'Apple', source: 'site-selector' });
   });
 
   it('falls back to the tab title "<job> | <company> | LinkedIn"', () => {

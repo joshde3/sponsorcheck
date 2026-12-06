@@ -40,7 +40,7 @@ describe('careers platform web addresses', () => {
       'text/html',
     );
     const url = 'https://target.wd5.myworkdayjobs.com/en-US/targetcareers/job/1';
-    expect(detectCompany(doc, url)).toEqual({ name: 'Target Corporation', source: 'json-ld' });
-    expect(detectCompany(new DOMParser().parseFromString('', 'text/html'), url)).toEqual({ name: 'target', source: 'url' });
+    expect(detectCompany(doc, url)).toMatchObject({ name: 'Target Corporation', source: 'json-ld' });
+    expect(detectCompany(new DOMParser().parseFromString('', 'text/html'), url)).toMatchObject({ name: 'target', source: 'url' });
   });
 });

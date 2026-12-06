@@ -12,6 +12,8 @@ export interface SiteRule {
   hosts: RegExp;
   /** CSS selectors whose text is the company name. Fast, but tied to the site's class names. */
   selectors: string[];
+  /** Elements holding the job's location line, for finding the job's country (D29). */
+  locationSelectors?: string[];
   /** Strategies that don't depend on class names, tried after the selectors. */
   fallbacks?: ((doc: Document) => string | null)[];
 }
@@ -28,6 +30,12 @@ export const SITE_RULES: SiteRule[] = [
     // LinkedIn's late-2026 layout uses generated class names that change with every release,
     // so these look at what the page means instead: links and the tab title.
     fallbacks: [companyLinkNearJobTitle, companyFromLinkedInTitle],
+    // The current layout has no stable location class; the job header text (country.ts) covers it.
+    locationSelectors: [
+      '.job-details-jobs-unified-top-card__primary-description-container',
+      '.job-details-jobs-unified-top-card__tertiary-description-container',
+      '.topcard__flavor--bullet',
+    ],
   },
   {
     site: 'Indeed',
@@ -37,6 +45,14 @@ export const SITE_RULES: SiteRule[] = [
       '[data-testid="inlineHeader-companyName"]',
       '[data-company-name="true"]',
     ],
+    locationSelectors: ['[data-testid="inlineHeader-companyLocation"]', '[data-testid="job-location"]'],
+  },
+  {
+    // Company comes from the URL (atsUrl.ts); Workday marks the location with a test id.
+    site: 'Workday',
+    hosts: /(^|\.)myworkday(jobs|site)\.com$/,
+    selectors: [],
+    locationSelectors: ['[data-automation-id="locations"]'],
   },
 ];
 
@@ -84,4 +100,8 @@ export function companyFromLinkedInTitle(doc: Document): string | null {
     if (company) return cleanName(company);
   }
   return null;
+}
+
+export function locationSelectorsFor(hostname: string): string[] {
+  return SITE_RULES.find((r) => r.hosts.test(hostname))?.locationSelectors ?? [];
 }

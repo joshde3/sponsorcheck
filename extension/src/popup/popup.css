@@ -2,7 +2,7 @@ body { width: 340px; margin: 0; padding: 12px; font: 13px/1.4 system-ui, sans-se
 h1 { font-size: 15px; margin: 0 0 8px; }
 label { font-weight: 600; }
 .row { display: flex; gap: 6px; margin-top: 4px; }
-input { flex: 1; padding: 5px 6px; border: 1px solid #d0d7de; border-radius: 6px; }
+input, select { flex: 1; padding: 5px 6px; border: 1px solid #d0d7de; border-radius: 6px; }
 button { padding: 5px 8px; border: 0; border-radius: 6px; background: #0969da; color: #fff; cursor: pointer; }
 .muted { color: #57606a; font-size: 12px; }
 #result { margin-top: 8px; }
@@ -11,3 +11,4 @@ button { padding: 5px 8px; border: 0; border-radius: 6px; background: #0969da; c
 .headline { font-weight: 600; }
 .match { margin-top: 8px; }
 .match ul { margin: 2px 0 0; padding-left: 18px; }
+.verdict a { color: #0969da; }

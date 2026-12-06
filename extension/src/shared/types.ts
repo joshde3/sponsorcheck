@@ -24,10 +24,18 @@ export interface CheckResponse {
   matches: SponsorMatch[];
 }
 
-/** What the service worker hands back: either the API's answer or a reason it couldn't get one. */
+/**
+ * What the service worker hands back (D29):
+ *  answer          the API's answer for a country with a register
+ *  no-register     the job is in a country with no register we can read (e.g. India), or one not imported yet
+ *  unknown-country we couldn't tell the job's country, so the user has to pick it in the popup
+ *  error           the API couldn't be reached or refused the request
+ */
 export type CheckResult =
-  | { ok: true; response: CheckResponse }
-  | { ok: false; error: string };
+  | { status: 'answer'; response: CheckResponse }
+  | { status: 'no-register'; country: string }
+  | { status: 'unknown-country' }
+  | { status: 'error'; error: string };
 
 /** Where the company name came from, so the popup can say "found on the page" vs "typed by you". */
 export type DetectionSource = 'json-ld' | 'site-selector' | 'url';
@@ -35,9 +43,12 @@ export type DetectionSource = 'json-ld' | 'site-selector' | 'url';
 export interface Detection {
   name: string;
   source: DetectionSource;
+  /** ISO 3166 code such as "GB" or "IN", or null when the page doesn't say. */
+  country: string | null;
+  countrySource: 'job-data' | 'page' | null;
 }
 
 // Messages between the content script, popup and service worker.
 export type Message =
-  | { type: 'check'; name: string; country: string }
+  | { type: 'check'; name: string; country: string | null }
   | { type: 'get-detection' };

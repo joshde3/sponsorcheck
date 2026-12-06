@@ -13,9 +13,9 @@ const match: CheckResponse = {
 
 describe('wording', () => {
   it('says "Licensed sponsor" only for a MATCH', () => {
-    expect(verdictFor(match)).toMatchObject({ tone: 'yes', headline: 'Licensed sponsor (UK sponsor register)', detail: 'Monzo Bank Limited, London' });
-    expect(verdictFor({ ...match, outcome: 'POSSIBLE_MATCHES' }).headline).not.toContain('Licensed');
-    expect(verdictFor({ ...match, outcome: 'NO_MATCH', matches: [] }).tone).toBe('no');
+    expect(verdictFor({ status: 'answer', response: match })).toMatchObject({ tone: 'yes', headline: 'Licensed sponsor (UK sponsor register)', detail: 'Monzo Bank Limited, London' });
+    expect(verdictFor({ status: 'answer', response: { ...match, outcome: 'POSSIBLE_MATCHES' } }).headline).not.toContain('Licensed');
+    expect(verdictFor({ status: 'answer', response: { ...match, outcome: 'NO_MATCH', matches: [] } }).tone).toBe('no');
   });
 
   it('formats the register date without time-zone shifts', () => {
@@ -25,7 +25,7 @@ describe('wording', () => {
 
 describe('badge', () => {
   it('shows the verdict, the date and the disclaimer inside a shadow root', () => {
-    showResult(document, 'Monzo', { ok: true, response: match });
+    showResult(document, 'Monzo', { status: 'answer', response: match });
     const text = document.getElementById('sponsor-check-badge')!.shadowRoot!.textContent!;
     expect(text).toContain('Licensed sponsor');
     expect(text).toContain('19 Nov 2026');
@@ -34,9 +34,32 @@ describe('badge', () => {
 
   it('treats a company name as text, never as HTML', () => {
     const evil = '<img src=x onerror="alert(1)">';
-    showResult(document, evil, { ok: true, response: { ...match, matches: [{ ...match.matches[0]!, legalName: evil }] } });
+    showResult(document, evil, { status: 'answer', response: { ...match, matches: [{ ...match.matches[0]!, legalName: evil }] } });
     const shadow = document.getElementById('sponsor-check-badge')!.shadowRoot!;
     expect(shadow.querySelector('img')).toBeNull();
     expect(shadow.textContent).toContain(evil);
   });
 });
+
+describe('countries without a register', () => {
+  it('says plainly that India has no public sponsor register, without a "not found"', () => {
+    const v = verdictFor({ status: 'no-register', country: 'IN' });
+    expect(v).toMatchObject({ tone: 'none', headline: 'No public sponsor register for India' });
+  });
+
+  it('marks the Netherlands and Ireland as coming soon', () => {
+    expect(verdictFor({ status: 'no-register', country: 'NL' }).headline).toBe('Netherlands: coming soon');
+  });
+
+  it('links Germany to the EU Blue Card page, as a real link with no opener', () => {
+    showResult(document, 'Siemens', { status: 'no-register', country: 'DE' });
+    const a = document.getElementById('sponsor-check-badge')!.shadowRoot!.querySelector('a')!;
+    expect(a.href).toContain('make-it-in-germany.com');
+    expect(a.rel).toContain('noopener');
+  });
+
+  it('asks the user to pick a country when the page did not say', () => {
+    expect(verdictFor({ status: 'unknown-country' }).headline).toContain("Couldn't tell which country");
+  });
+});
+

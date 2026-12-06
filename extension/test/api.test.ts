@@ -17,19 +17,19 @@ describe('fetchCheck', () => {
 
   it('returns the response on 200', async () => {
     const r = await fetchCheck('http://api', 'GB', 'x', json(200, { outcome: 'MATCH' }));
-    expect(r).toEqual({ ok: true, response: { outcome: 'MATCH' } });
+    expect(r).toEqual({ status: 'answer', response: { outcome: 'MATCH' } });
   });
 
   it('uses the problem-details message on 400', async () => {
     const r = await fetchCheck('http://api', 'GB', 'x', json(400, { status: 400, detail: 'name is longer than 200 characters' }));
-    expect(r).toEqual({ ok: false, error: 'name is longer than 200 characters' });
+    expect(r).toEqual({ status: 'error', error: 'name is longer than 200 characters' });
   });
 
   it('explains 503 and network failures in plain words', async () => {
-    expect(await fetchCheck('http://api', 'NL', 'x', json(503, {}))).toMatchObject({ ok: false, error: expect.stringContaining('not available') });
+    expect(await fetchCheck('http://api', 'NL', 'x', json(503, {}))).toMatchObject({ status: 'error', error: expect.stringContaining('not available') });
     const offline = (async () => {
       throw new TypeError('Failed to fetch');
     }) as typeof fetch;
-    expect(await fetchCheck('http://api', 'GB', 'x', offline)).toMatchObject({ ok: false, error: expect.stringContaining("Couldn't reach") });
+    expect(await fetchCheck('http://api', 'GB', 'x', offline)).toMatchObject({ status: 'error', error: expect.stringContaining("Couldn't reach") });
   });
 });
