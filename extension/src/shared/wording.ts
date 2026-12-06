@@ -8,6 +8,8 @@ import type { CheckResult } from './types';
  */
 export interface Verdict {
   tone: 'yes' | 'maybe' | 'no' | 'none';
+  /** The answer in a word or two, shown large so it can be read at a glance (D31). */
+  label: string;
   headline: string;
   detail: string;
   link?: { text: string; href: string };
@@ -16,10 +18,11 @@ export interface Verdict {
 export function verdictFor(result: CheckResult): Verdict {
   switch (result.status) {
     case 'error':
-      return { tone: 'none', headline: 'Sponsor Check', detail: result.error };
+      return { tone: 'none', label: "Couldn't check", headline: 'Sponsor Check', detail: result.error };
     case 'unknown-country':
       return {
         tone: 'none',
+        label: 'Pick a country',
         headline: "Couldn't tell which country this job is in",
         detail: 'Click the Sponsor Check icon and pick the country to check.',
       };
@@ -27,10 +30,11 @@ export function verdictFor(result: CheckResult): Verdict {
       const info = registerFor(result.country);
       const name = countryName(result.country);
       if (info.kind === 'planned') {
-        return { tone: 'none', headline: `${name}: coming soon`, detail: `Sponsor Check will read the ${info.label} in a later version.` };
+        return { tone: 'none', label: 'Coming soon', headline: `${name}: coming soon`, detail: `Sponsor Check will read the ${info.label} in a later version.` };
       }
       return {
         tone: 'none',
+        label: 'No register',
         headline: `No public sponsor register for ${name}`,
         detail: info.kind === 'none' ? info.note : '',
         ...(info.kind === 'none' && info.link ? { link: info.link } : {}),
@@ -46,15 +50,16 @@ export function verdictFor(result: CheckResult): Verdict {
   const top = r.matches[0];
   switch (r.outcome) {
     case 'MATCH':
-      return { tone: 'yes', headline: `Licensed sponsor (${register})`, detail: top ? `${top.legalName}${top.town ? `, ${top.town}` : ''}` : '' };
+      return { tone: 'yes', label: 'Sponsor', headline: `Licensed sponsor (${register})`, detail: top ? `${top.legalName}${top.town ? `, ${top.town}` : ''}` : '' };
     case 'POSSIBLE_MATCHES':
       return {
         tone: 'maybe',
+        label: 'Maybe',
         headline: `Possible matches on the ${register}`,
         detail: `${r.matches.length} similar name${r.matches.length === 1 ? '' : 's'}. Open Sponsor Check to compare.`,
       };
     case 'NO_MATCH':
-      return { tone: 'no', headline: `Not found on the ${register}`, detail: 'The employer may be registered under a different legal name.' };
+      return { tone: 'no', label: 'Not found', headline: `Not found on the ${register}`, detail: 'The employer may be registered under a different legal name.' };
   }
 }
 

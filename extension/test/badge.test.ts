@@ -13,7 +13,7 @@ const match: CheckResponse = {
 
 describe('wording', () => {
   it('says "Licensed sponsor" only for a MATCH', () => {
-    expect(verdictFor({ status: 'answer', response: match })).toMatchObject({ tone: 'yes', headline: 'Licensed sponsor (UK sponsor register)', detail: 'Monzo Bank Limited, London' });
+    expect(verdictFor({ status: 'answer', response: match })).toMatchObject({ tone: 'yes', label: 'Sponsor', headline: 'Licensed sponsor (UK sponsor register)', detail: 'Monzo Bank Limited, London' });
     expect(verdictFor({ status: 'answer', response: { ...match, outcome: 'POSSIBLE_MATCHES' } }).headline).not.toContain('Licensed');
     expect(verdictFor({ status: 'answer', response: { ...match, outcome: 'NO_MATCH', matches: [] } }).tone).toBe('no');
   });

@@ -1,7 +1,6 @@
 import { DISCLAIMER } from '../shared/config';
 import { PICKER_COUNTRIES, countryName } from '../shared/countries';
 import type { CheckResult, Detection, DetectionSource, Message } from '../shared/types';
-import { stamp } from '../shared/stamp';
 import { formatDate, verdictFor } from '../shared/wording';
 
 /**
@@ -81,7 +80,7 @@ async function detectInActiveTab(): Promise<Detection | null> {
 async function check(name: string, country: string | null): Promise<void> {
   if (!name) return;
   const pending = text('div', 'verdict pending');
-  pending.append(stamp(document, 'pending'), text('p', 'headline', `Checking ${name}…`));
+  pending.append(text('p', 'label', 'Checking'), text('p', 'headline', `${name}…`));
   result.replaceChildren(pending);
   const message: Message = { type: 'check', name, country };
   renderResult((await chrome.runtime.sendMessage(message)) as CheckResult);
@@ -90,7 +89,7 @@ async function check(name: string, country: string | null): Promise<void> {
 function renderResult(r: CheckResult): void {
   const v = verdictFor(r);
   const box = text('div', `verdict ${v.tone}`);
-  box.append(stamp(document, v.tone), text('p', 'headline', v.headline));
+  box.append(text('p', 'label', v.label), text('p', 'headline', v.headline));
 
   if (r.status === 'answer') {
     // Show every candidate with its routes, so the user can pick the right one on POSSIBLE_MATCHES.

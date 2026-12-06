@@ -1,6 +1,5 @@
 import { DISCLAIMER } from '../shared/config';
 import type { CheckResult } from '../shared/types';
-import { stamp } from '../shared/stamp';
 import type { Verdict } from '../shared/wording';
 import { formatDate, verdictFor } from '../shared/wording';
 
@@ -17,36 +16,32 @@ import { formatDate, verdictFor } from '../shared/wording';
  */
 const HOST_ID = 'sponsor-check-badge';
 
-// Same palette and stamp as the popup (D31), in the page's system font: a font file would have to be
-// exposed to every site as a web-accessible resource, which lets sites detect the extension.
+// The verdict as a solid colour block with one big word, like the popup (D31), in the page's system
+// font: a font file would have to be exposed to every site as a web-accessible resource, which lets
+// sites detect the extension.
 const STYLE = `
   :host { all: initial; }
-  .box { position: fixed; right: 20px; bottom: 20px; z-index: 2147483647; box-sizing: border-box;
-         width: 340px; display: grid; grid-template-columns: 34px 1fr; column-gap: 12px;
-         padding: 14px 40px 14px 14px; border-radius: 10px; border: 1px solid #dcdfe5;
-         background: #fbfbf8; color: #16233f; font: 400 13px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
-         box-shadow: 0 1px 2px rgba(22,35,63,.08), 0 10px 28px rgba(22,35,63,.16); }
-  .box > :not(.stamp) { grid-column: 2; }
-  .yes { --tone: #1d6b45; } .maybe { --tone: #8c5b00; } .no { --tone: #a12f2b; }
-  .none, .pending { --tone: #586174; }
-  .stamp { grid-row: 1 / span 2; width: 34px; height: 34px; color: var(--tone); fill: none; stroke: currentColor;
-           stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transform: rotate(-8deg); }
-  .box:not(.pending) .stamp { animation: land 220ms cubic-bezier(.2,.9,.3,1.3) both; }
-  @keyframes land { from { transform: rotate(-14deg) scale(1.25); opacity: 0; } }
-  .stamp-spin { transform-origin: 12px 12px; animation: spin 900ms linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .headline { margin-top: 1px; font-size: 14px; font-weight: 650; line-height: 1.3; color: var(--tone); }
+  .box { position: fixed; right: 20px; bottom: 20px; z-index: 2147483647; box-sizing: border-box; width: 320px;
+         padding: 14px 40px 14px 16px; border-radius: 12px; background: var(--bg); color: var(--fg);
+         font: 400 13px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
+         box-shadow: 0 2px 4px rgba(17,24,39,.12), 0 12px 32px rgba(17,24,39,.22);
+         transition: background-color 200ms ease; }
+  .yes { --bg: #0f7a4a; --fg: #ffffff; } .maybe { --bg: #f2b33d; --fg: #1f1300; }
+  .no { --bg: #c2362f; --fg: #ffffff; } .none, .pending { --bg: #4b5563; --fg: #ffffff; }
+  .label { font-size: 22px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
+  .headline { margin-top: 4px; font-weight: 600; }
   .detail { margin-top: 2px; }
-  a { color: #16233f; font-weight: 600; text-underline-offset: 2px; }
+  a { color: inherit; font-weight: 600; text-underline-offset: 2px; }
   ul { margin: 6px 0 0; padding: 0; list-style: none; }
-  li { padding: 2px 0; font-weight: 600; }
-  .muted { margin-top: 8px; color: #4d5870; font-size: 12px; }
+  li { padding: 1px 0; font-weight: 600; }
+  .muted { margin-top: 8px; font-size: 12px; opacity: .9; }
   .muted + .muted { margin-top: 4px; }
   button { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; display: grid; place-items: center;
-           border: 0; border-radius: 6px; background: none; color: #4d5870; font: 18px/1 system-ui, sans-serif; cursor: pointer; }
-  button:hover { background: rgba(22,35,63,.07); color: #16233f; }
-  button:focus-visible, a:focus-visible { outline: 2px solid #2f5bd3; outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { .stamp, .stamp-spin { animation: none !important; } }
+           border: 0; border-radius: 6px; background: none; color: inherit; font: 18px/1 system-ui, sans-serif;
+           cursor: pointer; opacity: .8; }
+  button:hover { background: rgba(255,255,255,.18); opacity: 1; }
+  button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .box { transition: none; } }
 `;
 
 function root(doc: Document): ShadowRoot {
@@ -68,12 +63,12 @@ function el(doc: Document, tag: string, className: string, text = ''): HTMLEleme
 }
 
 export function showPending(doc: Document, company: string): void {
-  render(doc, 'pending', [el(doc, 'div', 'headline', `Checking ${company}…`)]);
+  render(doc, 'pending', [el(doc, 'div', 'label', 'Checking'), el(doc, 'div', 'headline', `${company}…`)]);
 }
 
 export function showResult(doc: Document, company: string, result: CheckResult): void {
   const v = verdictFor(result);
-  const parts = [el(doc, 'div', 'headline', v.headline)];
+  const parts = [el(doc, 'div', 'label', v.label), el(doc, 'div', 'headline', v.headline)];
   if (v.detail) parts.push(el(doc, 'div', 'detail', v.detail));
 
   if (v.link) {
@@ -109,6 +104,6 @@ function render(doc: Document, tone: Verdict['tone'] | 'pending', parts: HTMLEle
   const close = el(doc, 'button', '', '×');
   close.setAttribute('aria-label', 'Close Sponsor Check');
   close.addEventListener('click', () => removeBadge(doc));
-  box.append(stamp(doc, tone), close, ...parts);
+  box.append(close, ...parts);
   shadow.replaceChildren(style, box);
 }

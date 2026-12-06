@@ -1,8 +1,7 @@
 /*
- * Sponsor Check popup (D31). Palette and type are chosen for the subject: official registers and
- * passport stamps, so a navy "document ink" on near-white paper, set in Public Sans, the typeface
- * the US government designed for its own services. The stamp is the one loud element; the rest
- * stays quiet.
+ * Sponsor Check popup (D31). The answer is a solid colour block with one big word (Sponsor, Maybe,
+ * Not found, No register), so it reads at a glance. Everything below it stays quiet. Set in Public
+ * Sans, the typeface the US government designed for its own services.
  */
 @font-face {
   font-family: 'Public Sans';
@@ -12,17 +11,19 @@
 }
 
 :root {
-  --paper: #fbfbf8;
-  --ink: #16233f;
-  --ink-soft: #4d5870;
-  --rule: #dcdfe5;
+  --paper: #f6f7f9;
+  --ink: #111827;
+  --ink-soft: #4b5563;
+  --rule: #e3e6ea;
   --field: #ffffff;
   --focus: #2f5bd3;
 
-  --yes: #1d6b45;   --yes-wash: #ebf4ee;
-  --maybe: #8c5b00; --maybe-wash: #faf1de;
-  --no: #a12f2b;    --no-wash: #f9e9e7;
-  --none: #586174;  --none-wash: #eff1f4;
+  /* Verdict blocks: background and text. White text passes WCAG AA on each dark block;
+     amber is too light for white, so it takes near-black text. */
+  --yes-bg: #0f7a4a;   --yes-fg: #ffffff;
+  --maybe-bg: #f2b33d; --maybe-fg: #1f1300;
+  --no-bg: #c2362f;    --no-fg: #ffffff;
+  --none-bg: #4b5563;  --none-fg: #ffffff;
 }
 
 * { box-sizing: border-box; }
@@ -36,55 +37,35 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.masthead { padding: 14px 18px 12px; border-bottom: 1px solid var(--rule); }
-h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+.masthead { padding: 12px 18px; border-bottom: 1px solid var(--rule); }
+h1 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
 
-/* The verdict: a coloured wash with the stamp on the left. Empty until a check has run. */
+/* The verdict. Empty until a check has run. */
 #result:empty { display: none; }
-.verdict {
-  display: grid;
-  grid-template-columns: 44px 1fr;
-  column-gap: 14px;
-  padding: 18px 18px 16px;
-  border-bottom: 1px solid var(--rule);
-}
-.verdict.yes { background: var(--yes-wash); color: var(--yes); }
-.verdict.maybe { background: var(--maybe-wash); color: var(--maybe); }
-.verdict.no { background: var(--no-wash); color: var(--no); }
-.verdict.none, .verdict.pending { background: var(--none-wash); color: var(--none); }
-.verdict > :not(.stamp) { grid-column: 2; }
+.verdict { padding: 20px 18px 16px; background: var(--bg); color: var(--fg); transition: background-color 200ms ease; }
+.verdict.yes { --bg: var(--yes-bg); --fg: var(--yes-fg); }
+.verdict.maybe { --bg: var(--maybe-bg); --fg: var(--maybe-fg); }
+.verdict.no { --bg: var(--no-bg); --fg: var(--no-fg); }
+.verdict.none, .verdict.pending { --bg: var(--none-bg); --fg: var(--none-fg); }
 
-.stamp {
-  grid-row: 1 / span 2;
-  width: 44px;
-  height: 44px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transform: rotate(-8deg);
-}
-.verdict:not(.pending) .stamp { animation: land 220ms cubic-bezier(.2, .9, .3, 1.3) both; }
-@keyframes land { from { transform: rotate(-14deg) scale(1.25); opacity: 0; } }
-.stamp-spin { transform-origin: 12px 12px; animation: spin 900ms linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+.label { margin: 0; font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+.headline { margin: 8px 0 0; font-size: 14px; font-weight: 600; }
+.detail { margin: 4px 0 0; }
+.verdict a { color: inherit; font-weight: 600; text-underline-offset: 2px; }
+.asof { margin: 12px 0 0; font-size: 12px; opacity: .9; }
 
-.headline { margin: 2px 0 0; font-size: 17px; font-weight: 650; line-height: 1.25; letter-spacing: -0.012em; }
-.detail { margin: 4px 0 0; color: var(--ink); }
-.verdict a { color: var(--ink); font-weight: 600; text-underline-offset: 2px; }
-.asof { margin: 10px 0 0; font-size: 12px; color: var(--ink-soft); }
-
-/* Register entries: the legal name leads, with how close the match is on the right. */
-.matches { margin: 12px 0 0; padding: 0; list-style: none; color: var(--ink); }
-.match { padding: 9px 0; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
-.match:first-child { border-top-color: color-mix(in srgb, var(--ink) 14%, transparent); }
+/* Register entries sit on a lighter panel inside the block: legal name first, match on the right. */
+.matches { margin: 14px 0 0; padding: 2px 12px; list-style: none; border-radius: 8px; background: rgba(255, 255, 255, .14); }
+.verdict.maybe .matches { background: rgba(255, 255, 255, .38); }
+.match { padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, .25); }
+.verdict.maybe .match { border-top-color: rgba(31, 19, 0, .14); }
+.match:first-child { border-top: 0; }
 .match-name { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
-.match-score { flex: none; font-weight: 500; font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-.match-town { color: var(--ink-soft); font-size: 12.5px; }
+.match-score { flex: none; font-weight: 500; font-size: 12px; font-variant-numeric: tabular-nums; }
+.match-town { font-size: 12.5px; opacity: .9; }
 .routes { margin: 4px 0 0; padding: 0; list-style: none; font-size: 12.5px; }
 .routes li { padding-left: 12px; position: relative; }
-.routes li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 4px; height: 4px; border-radius: 50%; background: var(--ink-soft); }
+.routes li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
 
 /* The question: what to check, and where. */
 .query { padding: 14px 18px 4px; }
@@ -116,7 +97,7 @@ button {
   font-weight: 600;
   cursor: pointer;
 }
-button:hover { background: #243660; }
+button:hover { background: #1f2a3d; }
 input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -127,5 +108,5 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .disclaimer { margin: 10px 18px 0; padding: 10px 0 14px; border-top: 1px solid var(--rule); font-size: 11.5px; color: var(--ink-soft); }
 
 @media (prefers-reduced-motion: reduce) {
-  .stamp, .stamp-spin { animation: none !important; }
+  .verdict { transition: none; }
 }

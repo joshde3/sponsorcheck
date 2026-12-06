@@ -26,7 +26,11 @@ await copyFile('src/popup/popup.html', 'dist/popup.html');
 await copyFile('src/popup/popup.css', 'dist/popup.css');
 // Public Sans (OFL), bundled so the popup never fetches a font from the web (D31).
 await mkdir('dist/fonts', { recursive: true });
-await copyFile('node_modules/@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2', 'dist/fonts/public-sans.woff2');
+const font = 'node_modules/@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2';
+await copyFile(font, 'dist/fonts/public-sans.woff2').catch((e) => {
+  // Most likely after a pull that added a dependency: dist/ would be left half-built (no JS).
+  throw new Error(`Missing ${font}. Run "npm install" first, then build again.`, { cause: e });
+});
 await copyFile('node_modules/@fontsource-variable/public-sans/LICENSE', 'dist/fonts/OFL.txt'); // the OFL asks for its text alongside the font
 
 const options = {
