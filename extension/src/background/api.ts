@@ -16,16 +16,16 @@ export async function fetchCheck(
     // 10 s is generous for a 1 ms query; it stops a hung connection leaving the badge on "Checking…".
     res = await fetchFn(url, { signal: AbortSignal.timeout(10_000) });
   } catch {
-    return { ok: false, error: "Couldn't reach Sponsor Check. Check your connection and try again." };
+    return { status: 'error', error: "Couldn't reach Sponsor Check. Check your connection and try again." };
   }
-  if (res.ok) return { ok: true, response: (await res.json()) as CheckResponse };
+  if (res.ok) return { status: 'answer', response: (await res.json()) as CheckResponse };
 
   // The API answers errors as RFC 9457 problem details: {"status":400,"detail":"..."}.
   const detail = await res
     .json()
     .then((body: { detail?: string }) => body.detail)
     .catch(() => undefined);
-  if (res.status === 503) return { ok: false, error: 'Register data for this country is not available yet.' };
-  if (res.status === 400) return { ok: false, error: detail ?? 'That name could not be checked.' };
-  return { ok: false, error: `Sponsor Check had a problem (HTTP ${res.status}). Try again later.` };
+  if (res.status === 503) return { status: 'error', error: 'Register data for this country is not available yet.' };
+  if (res.status === 400) return { status: 'error', error: detail ?? 'That name could not be checked.' };
+  return { status: 'error', error: `Sponsor Check had a problem (HTTP ${res.status}). Try again later.` };
 }

@@ -1,5 +1,4 @@
 import { detectCompany } from '../detect/detectCompany';
-import { DEFAULT_COUNTRY } from '../shared/config';
 import type { CheckResult, Detection, Message } from '../shared/types';
 import { removeBadge, showPending, showResult } from './badge';
 
@@ -29,19 +28,20 @@ function start(): void {
 
   const run = () => {
     const found = detectCompany(document, location.href);
-    if (found?.name === current?.name) return;
+    // Re-check when either the company or the job's country changes (LinkedIn swaps jobs in place).
+    if (found?.name === current?.name && found?.country === current?.country) return;
     current = found;
     // Visible in the job page's DevTools console, to see what detection found.
-    console.debug('[Sponsor Check] company:', found ? `${found.name} (${found.source})` : 'none found');
+    console.debug('[Sponsor Check] company:', found ? `${found.name} (${found.source}), country: ${found.country ?? 'unknown'}` : 'none found');
     if (!found) {
       removeBadge(document);
       return;
     }
     showPending(document, found.name);
-    const message: Message = { type: 'check', name: found.name, country: DEFAULT_COUNTRY };
+    const message: Message = { type: 'check', name: found.name, country: found.country };
     chrome.runtime.sendMessage(message).then((result: CheckResult) => {
       // Ignore a late answer for a job the user has already moved away from.
-      if (current?.name === found.name) showResult(document, found.name, result);
+      if (current === found) showResult(document, found.name, result);
     });
   };
 

@@ -1,27 +1,52 @@
-import type { CheckResponse } from './types';
+import { countryName, registerFor } from './countries';
+import type { CheckResult } from './types';
 
 /**
- * Turns an API answer into the words on the badge. Kept in one place because each country
- * needs its own meaning (D2): the UK register is a licence list, Ireland's data will only be permit counts.
+ * Turns a check result into the words on the badge and popup. Kept in one place because each
+ * country needs its own meaning (D2, D29): the UK register is a licence list, Ireland's data will
+ * only be permit counts, and most countries have no public list at all.
  */
 export interface Verdict {
-  tone: 'yes' | 'maybe' | 'no';
+  tone: 'yes' | 'maybe' | 'no' | 'none';
   headline: string;
   detail: string;
+  link?: { text: string; href: string };
 }
 
-const COUNTRY_NAMES: Record<string, string> = { GB: 'UK' };
+export function verdictFor(result: CheckResult): Verdict {
+  switch (result.status) {
+    case 'error':
+      return { tone: 'none', headline: 'Sponsor Check', detail: result.error };
+    case 'unknown-country':
+      return {
+        tone: 'none',
+        headline: "Couldn't tell which country this job is in",
+        detail: 'Click the Sponsor Check icon and pick the country to check.',
+      };
+    case 'no-register': {
+      const info = registerFor(result.country);
+      const name = countryName(result.country);
+      if (info.kind === 'planned') {
+        return { tone: 'none', headline: `${name}: coming soon`, detail: `Sponsor Check will read the ${info.label} in a later version.` };
+      }
+      return {
+        tone: 'none',
+        headline: `No public sponsor register for ${name}`,
+        detail: info.kind === 'none' ? info.note : '',
+        ...(info.kind === 'none' && info.link ? { link: info.link } : {}),
+      };
+    }
+    case 'answer':
+      break;
+  }
 
-export function verdictFor(r: CheckResponse): Verdict {
-  const register = `${COUNTRY_NAMES[r.country] ?? r.country} sponsor register`;
+  const r = result.response;
+  const info = registerFor(r.country);
+  const register = info.kind === 'none' ? r.country : info.label;
   const top = r.matches[0];
   switch (r.outcome) {
     case 'MATCH':
-      return {
-        tone: 'yes',
-        headline: `Licensed sponsor (${register})`,
-        detail: top ? `${top.legalName}${top.town ? `, ${top.town}` : ''}` : '',
-      };
+      return { tone: 'yes', headline: `Licensed sponsor (${register})`, detail: top ? `${top.legalName}${top.town ? `, ${top.town}` : ''}` : '' };
     case 'POSSIBLE_MATCHES':
       return {
         tone: 'maybe',
@@ -29,11 +54,7 @@ export function verdictFor(r: CheckResponse): Verdict {
         detail: `${r.matches.length} similar name${r.matches.length === 1 ? '' : 's'}. Open Sponsor Check to compare.`,
       };
     case 'NO_MATCH':
-      return {
-        tone: 'no',
-        headline: `Not found on the ${register}`,
-        detail: 'The employer may be registered under a different legal name.',
-      };
+      return { tone: 'no', headline: `Not found on the ${register}`, detail: 'The employer may be registered under a different legal name.' };
   }
 }
 

@@ -2,6 +2,7 @@ import { API_BASE } from '../shared/config';
 import type { CheckResult, Message } from '../shared/types';
 import { fetchCheck } from './api';
 import { CheckCache } from './cache';
+import { checkCompany } from './check';
 
 /**
  * The only part of the extension that talks to our API.
@@ -19,27 +20,33 @@ chrome.runtime.onStartup.addListener(async () => {
 
 chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) => {
   if (message.type !== 'check') return false;
-  check(message.country, message.name).then((result) => {
+  checkCompany(message.country, message.name, {
+    cached: (country, name) => cache.get(country, name),
+    store: (country, name, response) => cache.put(country, name, response),
+    fetch: (country, name) => fetchCheck(API_BASE, country, name),
+  }).then((result) => {
     if (sender.tab?.id !== undefined) setToolbarBadge(sender.tab.id, result);
     sendResponse(result);
   });
   return true; // keeps the channel open for the async sendResponse
 });
 
-async function check(country: string, name: string): Promise<CheckResult> {
-  const cached = await cache.get(country, name);
-  if (cached) return { ok: true, response: cached };
-
-  const result = await fetchCheck(API_BASE, country, name);
-  if (result.ok) await cache.put(country, name, result.response);
-  return result;
-}
-
 /** A small mark on the toolbar icon, per tab, so the answer is visible even if the page hides our badge. */
 function setToolbarBadge(tabId: number, result: CheckResult): void {
-  const outcome = result.ok ? result.response.outcome : null;
-  const [text, color] =
-    outcome === 'MATCH' ? ['✓', '#1a7f37'] : outcome === 'POSSIBLE_MATCHES' ? ['?', '#9a6700'] : outcome === 'NO_MATCH' ? ['✗', '#b42318'] : ['!', '#6e7781'];
+  const [text, color] = toolbarMark(result);
   chrome.action.setBadgeText({ tabId, text });
   chrome.action.setBadgeBackgroundColor({ tabId, color });
+}
+
+function toolbarMark(result: CheckResult): [string, string] {
+  switch (result.status) {
+    case 'answer':
+      return result.response.outcome === 'MATCH' ? ['✓', '#1a7f37'] : result.response.outcome === 'POSSIBLE_MATCHES' ? ['?', '#9a6700'] : ['✗', '#b42318'];
+    case 'no-register':
+      return ['–', '#6e7781'];
+    case 'unknown-country':
+      return ['?', '#6e7781'];
+    case 'error':
+      return ['!', '#6e7781'];
+  }
 }
