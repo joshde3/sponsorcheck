@@ -54,6 +54,12 @@ h1 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
 .verdict a { color: inherit; font-weight: 600; text-underline-offset: 2px; }
 .asof { margin: 12px 0 0; font-size: 12px; opacity: .9; }
 
+/* What the job post says (D33): a quote under the verdict, never a second verdict. */
+.posting { margin: 14px 0 0; padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, .14); }
+.verdict.maybe .posting { background: rgba(255, 255, 255, .38); }
+.posting-lead { margin: 0; font-weight: 600; }
+.posting-quote { margin: 2px 0 0; font-style: italic; }
+
 /* Register entries sit on a lighter panel inside the block: legal name first, match on the right. */
 .matches { margin: 14px 0 0; padding: 2px 12px; list-style: none; border-radius: 8px; background: rgba(255, 255, 255, .14); }
 .verdict.maybe .matches { background: rgba(255, 255, 255, .38); }

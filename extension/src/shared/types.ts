@@ -1,3 +1,5 @@
+import type { PostingSignal } from '../detect/posting';
+
 // Mirrors backend/src/main/java/com/sponsorcheck/lookup/CheckResponse.java (D21).
 // The two live in one repo (D13) so a change to the API contract and this file land in the same PR.
 
@@ -11,7 +13,7 @@ export interface Route {
 export interface SponsorMatch {
   legalName: string;
   town: string | null;
-  matchType: 'EXACT' | 'SIMILAR';
+  matchType: 'EXACT' | 'SIMILAR' | 'BRAND'; // BRAND: "Monzo" vs "Monzo Bank Ltd" (D32)
   score: number;
   routes: Route[];
 }
@@ -46,6 +48,8 @@ export interface Detection {
   /** ISO 3166 code such as "GB" or "IN", or null when the page doesn't say. */
   country: string | null;
   countrySource: 'job-data' | 'page' | null;
+  /** What the job post itself says about sponsorship (D33), or null when it says nothing. */
+  posting: PostingSignal | null;
 }
 
 // Messages between the content script, popup and service worker.

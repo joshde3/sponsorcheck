@@ -1,7 +1,8 @@
 import { DISCLAIMER } from '../shared/config';
 import { PICKER_COUNTRIES, countryName } from '../shared/countries';
 import type { CheckResult, Detection, DetectionSource, Message } from '../shared/types';
-import { formatDate, verdictFor } from '../shared/wording';
+import type { PostingSignal } from '../detect/posting';
+import { formatDate, matchTypeLabel, postingLine, verdictFor } from '../shared/wording';
 
 /**
  * The popup is the last tier of detection (D9) and the way to check a company on any careers page (D8).
@@ -45,6 +46,7 @@ function fillCountries(detected: string | null): void {
 
 async function prefill(): Promise<void> {
   const detection = await detectInActiveTab();
+  pagePosting = detection?.posting ?? null;
   if (!detection) {
     source.textContent = 'No company found on this page. Type its name.';
     input.focus();
@@ -77,16 +79,19 @@ async function detectInActiveTab(): Promise<Detection | null> {
   }
 }
 
+/** What the open job post says about sponsorship (D33), shown with every answer for this tab. */
+let pagePosting: PostingSignal | null = null;
+
 async function check(name: string, country: string | null): Promise<void> {
   if (!name) return;
   const pending = text('div', 'verdict pending');
   pending.append(text('p', 'label', 'Checking'), text('p', 'headline', `${name}…`));
   result.replaceChildren(pending);
   const message: Message = { type: 'check', name, country };
-  renderResult((await chrome.runtime.sendMessage(message)) as CheckResult);
+  renderResult((await chrome.runtime.sendMessage(message)) as CheckResult, pagePosting);
 }
 
-function renderResult(r: CheckResult): void {
+function renderResult(r: CheckResult, posting: PostingSignal | null): void {
   const v = verdictFor(r);
   const box = text('div', `verdict ${v.tone}`);
   box.append(text('p', 'label', v.label), text('p', 'headline', v.headline));
@@ -98,7 +103,7 @@ function renderResult(r: CheckResult): void {
       for (const m of r.response.matches) {
         const item = text('li', 'match');
         const head = text('div', 'match-name', m.legalName);
-        head.append(text('span', 'match-score', m.matchType === 'EXACT' ? 'Exact name' : `${Math.round(m.score * 100)}% similar`));
+        head.append(text('span', 'match-score', matchTypeLabel(m.matchType, m.score)));
         item.append(head);
         if (m.town) item.append(text('div', 'match-town', m.town));
         const routes = text('ul', 'routes');
@@ -121,6 +126,12 @@ function renderResult(r: CheckResult): void {
       p.append(a);
       box.append(p);
     }
+  }
+  if (posting) {
+    const line = postingLine(posting);
+    const block = text('div', `posting ${posting.stance}`);
+    block.append(text('p', 'posting-lead', line.lead), text('p', 'posting-quote', line.quote));
+    box.append(block);
   }
   result.replaceChildren(box);
 }

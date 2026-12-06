@@ -1,4 +1,5 @@
 import { countryName, registerFor } from './countries';
+import type { PostingSignal } from '../detect/posting';
 import type { CheckResult } from './types';
 
 /**
@@ -68,4 +69,24 @@ export function formatDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   return y && m && d ? `${d} ${months[m - 1]} ${y}` : iso;
+}
+
+/**
+ * One line on what the job post says (D33), shown under the register verdict. It never changes the
+ * verdict itself: the register is official, the post is the employer's own words for this one job.
+ */
+export function postingLine(posting: PostingSignal): { lead: string; quote: string } {
+  const lead = {
+    offers: 'The job post says it offers sponsorship:',
+    'no-sponsorship': 'The job post says no sponsorship:',
+    'right-to-work': 'The job post asks for an existing right to work:',
+  }[posting.stance];
+  return { lead, quote: `“${posting.quote}”` };
+}
+
+/** How a candidate matched, in words, for the popup's list. */
+export function matchTypeLabel(matchType: 'EXACT' | 'SIMILAR' | 'BRAND', score: number): string {
+  if (matchType === 'EXACT') return 'Exact name';
+  if (matchType === 'BRAND') return 'Same brand';
+  return `${Math.round(score * 100)}% similar`;
 }

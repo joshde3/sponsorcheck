@@ -2,6 +2,7 @@ import type { Detection } from '../shared/types';
 import { companyFromAtsUrl } from './atsUrl';
 import { companyFromJsonLd } from './jsonLd';
 import { detectCountry } from './country';
+import { detectPosting } from './posting';
 import { companyFromSiteSelectors, locationSelectorsFor } from './sites';
 
 /**
@@ -12,7 +13,12 @@ export function detectCompany(doc: Document, href: string): Detection | null {
   const company = detectName(doc, href);
   if (!company) return null;
   const country = detectCountry(doc, locationSelectorsFor(hostnameOf(href)));
-  return { ...company, country: country?.country ?? null, countrySource: country?.source ?? null };
+  return {
+    ...company,
+    country: country?.country ?? null,
+    countrySource: country?.source ?? null,
+    posting: detectPosting(doc),
+  };
 }
 
 function detectName(doc: Document, href: string): Pick<Detection, 'name' | 'source'> | null {

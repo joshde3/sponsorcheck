@@ -40,7 +40,7 @@ function start(): void {
     const message: Message = { type: 'check', name: found.name, country: found.country };
     chrome.runtime.sendMessage(message).then((result: CheckResult) => {
       // Ignore a late answer for a job the user has already moved away from.
-      if (current === found) showResult(document, found.name, result);
+      if (current === found) showResult(document, found.name, result, found.posting);
     });
   };
 

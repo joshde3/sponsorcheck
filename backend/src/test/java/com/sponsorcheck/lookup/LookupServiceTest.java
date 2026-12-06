@@ -110,12 +110,25 @@ class LookupServiceTest {
     }
 
     @Test
-    void weakOnlyCandidateIsNotAConfidentMatch() {
-        // "monzo" vs "monzo bank" scores 0.55, below MATCH_THRESHOLD: show it, but don't claim it.
-        CheckResponse response = lookup.check("GB", "Monzo");
+    void brandNameMatchesTheOnlyCompanyNamedBrandPlusGenericWords() {
+        // "monzo" vs "monzo bank" scores only 0.55, below MATCH_THRESHOLD. But "Monzo Bank Ltd" is the
+        // brand plus "Bank", and no other company has that shape, so it is the employer (D32).
+        CheckResponse response = lookup.check("GB", "monzo");
+
+        assertThat(response.outcome()).isEqualTo(Outcome.MATCH);
+        assertThat(response.matches()).singleElement().satisfies(match -> {
+            assertThat(match.legalName()).isEqualTo("Monzo Bank Limited");
+            assertThat(match.matchType()).isEqualTo(MatchType.BRAND);
+        });
+    }
+
+    @Test
+    void brandRuleDoesNotPickBetweenTwoBrandShapedCompanies() {
+        // Two "Brightstar ..." companies, but "Care" and "Cars" aren't generic words, so the rule
+        // doesn't apply and the user still picks.
+        CheckResponse response = lookup.check("GB", "Brightstar");
 
         assertThat(response.outcome()).isEqualTo(Outcome.POSSIBLE_MATCHES);
-        assertThat(response.matches()).extracting(SponsorMatch::legalName).containsExactly("Monzo Bank Limited");
     }
 
     @Test

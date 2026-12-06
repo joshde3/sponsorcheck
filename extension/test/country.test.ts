@@ -86,6 +86,7 @@ describe('detectCountry', () => {
       source: 'url',
       country: 'IN',
       countrySource: 'page',
+      posting: null,
     });
   });
 });
