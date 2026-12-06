@@ -41,19 +41,19 @@ describe('detectCompany', () => {
       ld({ '@type': 'JobPosting', hiringOrganization: { name: 'From JSON-LD' } }) +
         '<div data-testid="inlineHeader-companyName"><a>From selector</a></div>',
     );
-    expect(detectCompany(doc, 'uk.indeed.com')).toEqual({ name: 'From JSON-LD', source: 'json-ld' });
+    expect(detectCompany(doc, 'https://uk.indeed.com/viewjob?jk=1')).toEqual({ name: 'From JSON-LD', source: 'json-ld' });
   });
 
   it('falls back to the LinkedIn selector when there is no JSON-LD', () => {
     const doc = page('<div class="job-details-jobs-unified-top-card__company-name"><a> Deliveroo </a></div>');
-    expect(detectCompany(doc, 'www.linkedin.com')).toEqual({ name: 'Deliveroo', source: 'site-selector' });
+    expect(detectCompany(doc, 'https://www.linkedin.com/jobs/view/1/')).toEqual({ name: 'Deliveroo', source: 'site-selector' });
   });
 
   it('uses the Indeed selector on Indeed hosts only', () => {
     const doc = page('<div data-testid="inlineHeader-companyName"><a>Tesco</a></div>');
-    expect(detectCompany(doc, 'uk.indeed.com')?.name).toBe('Tesco');
-    expect(detectCompany(doc, 'example.com')).toBeNull();
-    expect(detectCompany(doc, 'notindeed.com')).toBeNull();
+    expect(detectCompany(doc, 'https://uk.indeed.com/viewjob?jk=1')?.name).toBe('Tesco');
+    expect(detectCompany(doc, 'https://example.com/jobs/1')).toBeNull();
+    expect(detectCompany(doc, 'https://notindeed.com/')).toBeNull();
   });
 });
 
@@ -72,24 +72,24 @@ describe('LinkedIn without known class names (late-2026 layout)', () => {
     </main>`;
 
   it('finds the company link next to the job title', () => {
-    expect(detectCompany(page(layout), 'www.linkedin.com')).toEqual({ name: 'Apple', source: 'site-selector' });
+    expect(detectCompany(page(layout), 'https://www.linkedin.com/jobs/view/1/')).toEqual({ name: 'Apple', source: 'site-selector' });
   });
 
   it('falls back to the tab title "<job> | <company> | LinkedIn"', () => {
     const doc = page('<main><h1>Software Engineer</h1></main>');
     doc.title = 'Software Engineer - Java | Apple | LinkedIn';
-    expect(detectCompany(doc, 'www.linkedin.com')?.name).toBe('Apple');
+    expect(detectCompany(doc, 'https://www.linkedin.com/jobs/view/1/')?.name).toBe('Apple');
   });
 
   it('prefers the job title over earlier hidden h2 headings', () => {
     const doc = page('<header><div><h2 class="sr-only">Notifications</h2><a href="/company/other/">Other Co</a></div></header>' + layout);
-    expect(detectCompany(doc, 'www.linkedin.com')?.name).toBe('Apple');
+    expect(detectCompany(doc, 'https://www.linkedin.com/jobs/view/1/')?.name).toBe('Apple');
   });
 
   it('ignores two-part titles such as "Feed | LinkedIn"', () => {
     const doc = page('<main></main>');
     doc.title = '(3) Feed | LinkedIn';
-    expect(detectCompany(doc, 'www.linkedin.com')).toBeNull();
+    expect(detectCompany(doc, 'https://www.linkedin.com/jobs/view/1/')).toBeNull();
   });
 });
 
