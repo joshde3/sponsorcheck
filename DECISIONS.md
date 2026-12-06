@@ -51,6 +51,7 @@ Status: **Accepted**. Plan approved by Joshua on 22 Nov 2026.
 
 ## D9. Company detection: JSON-LD first, then per-site selectors, then manual
 - **Why:** schema.org `JobPosting.hiringOrganization.name` is on many job pages and careers platforms, so one parser covers many sites. Site selectors break when sites redesign, so they are the second choice.
+- **Changed (6 Dec 2026):** On the first real test, logged-in LinkedIn had no JSON-LD and none of the class-name selectors matched, because its current layout uses generated class names that change with each release. LinkedIn now also tries two rules that don't depend on class names: the `/company/...` link closest to the job title heading, then the tab title (`<job> | <company> | LinkedIn`). Lesson: prefer what the page means (links, headings, titles) over how it is styled.
 
 ## D10. Payments: Paddle (still to confirm when applying)
 - **Decision (proposed):** Paddle as merchant of record.
