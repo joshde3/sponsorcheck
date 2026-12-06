@@ -1,14 +1,131 @@
-body { width: 340px; margin: 0; padding: 12px; font: 13px/1.4 system-ui, sans-serif; color: #1f2328; }
-h1 { font-size: 15px; margin: 0 0 8px; }
-label { font-weight: 600; }
-.row { display: flex; gap: 6px; margin-top: 4px; }
-input, select { flex: 1; padding: 5px 6px; border: 1px solid #d0d7de; border-radius: 6px; }
-button { padding: 5px 8px; border: 0; border-radius: 6px; background: #0969da; color: #fff; cursor: pointer; }
-.muted { color: #57606a; font-size: 12px; }
-#result { margin-top: 8px; }
-.verdict { border-left: 6px solid #6e7781; padding: 6px 8px; border-radius: 4px; background: #f6f8fa; }
-.yes { border-color: #1a7f37; } .maybe { border-color: #9a6700; } .no { border-color: #b42318; }
-.headline { font-weight: 600; }
-.match { margin-top: 8px; }
-.match ul { margin: 2px 0 0; padding-left: 18px; }
-.verdict a { color: #0969da; }
+/*
+ * Sponsor Check popup (D31). Palette and type are chosen for the subject: official registers and
+ * passport stamps, so a navy "document ink" on near-white paper, set in Public Sans, the typeface
+ * the US government designed for its own services. The stamp is the one loud element; the rest
+ * stays quiet.
+ */
+@font-face {
+  font-family: 'Public Sans';
+  src: url('fonts/public-sans.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: block; /* bundled locally, so it's there before first paint */
+}
+
+:root {
+  --paper: #fbfbf8;
+  --ink: #16233f;
+  --ink-soft: #4d5870;
+  --rule: #dcdfe5;
+  --field: #ffffff;
+  --focus: #2f5bd3;
+
+  --yes: #1d6b45;   --yes-wash: #ebf4ee;
+  --maybe: #8c5b00; --maybe-wash: #faf1de;
+  --no: #a12f2b;    --no-wash: #f9e9e7;
+  --none: #586174;  --none-wash: #eff1f4;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  width: 360px;
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 13.5px/1.45 'Public Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.masthead { padding: 14px 18px 12px; border-bottom: 1px solid var(--rule); }
+h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+
+/* The verdict: a coloured wash with the stamp on the left. Empty until a check has run. */
+#result:empty { display: none; }
+.verdict {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  column-gap: 14px;
+  padding: 18px 18px 16px;
+  border-bottom: 1px solid var(--rule);
+}
+.verdict.yes { background: var(--yes-wash); color: var(--yes); }
+.verdict.maybe { background: var(--maybe-wash); color: var(--maybe); }
+.verdict.no { background: var(--no-wash); color: var(--no); }
+.verdict.none, .verdict.pending { background: var(--none-wash); color: var(--none); }
+.verdict > :not(.stamp) { grid-column: 2; }
+
+.stamp {
+  grid-row: 1 / span 2;
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: rotate(-8deg);
+}
+.verdict:not(.pending) .stamp { animation: land 220ms cubic-bezier(.2, .9, .3, 1.3) both; }
+@keyframes land { from { transform: rotate(-14deg) scale(1.25); opacity: 0; } }
+.stamp-spin { transform-origin: 12px 12px; animation: spin 900ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.headline { margin: 2px 0 0; font-size: 17px; font-weight: 650; line-height: 1.25; letter-spacing: -0.012em; }
+.detail { margin: 4px 0 0; color: var(--ink); }
+.verdict a { color: var(--ink); font-weight: 600; text-underline-offset: 2px; }
+.asof { margin: 10px 0 0; font-size: 12px; color: var(--ink-soft); }
+
+/* Register entries: the legal name leads, with how close the match is on the right. */
+.matches { margin: 12px 0 0; padding: 0; list-style: none; color: var(--ink); }
+.match { padding: 9px 0; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.match:first-child { border-top-color: color-mix(in srgb, var(--ink) 14%, transparent); }
+.match-name { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
+.match-score { flex: none; font-weight: 500; font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.match-town { color: var(--ink-soft); font-size: 12.5px; }
+.routes { margin: 4px 0 0; padding: 0; list-style: none; font-size: 12.5px; }
+.routes li { padding-left: 12px; position: relative; }
+.routes li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 4px; height: 4px; border-radius: 50%; background: var(--ink-soft); }
+
+/* The question: what to check, and where. */
+.query { padding: 14px 18px 4px; }
+.field + .field { margin-top: 12px; }
+label { display: block; margin-bottom: 4px; font-size: 12.5px; font-weight: 600; }
+.row { display: flex; gap: 8px; }
+input, select {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #c5cad3;
+  border-radius: 6px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+}
+select { flex: 1; }
+input:hover, select:hover { border-color: #9aa1ae; }
+button {
+  flex: none;
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover { background: #243660; }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.hint { margin: 4px 0 0; font-size: 12px; color: var(--ink-soft); }
+.hint:empty { display: none; }
+
+.disclaimer { margin: 10px 18px 0; padding: 10px 0 14px; border-top: 1px solid var(--rule); font-size: 11.5px; color: var(--ink-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp, .stamp-spin { animation: none !important; }
+}

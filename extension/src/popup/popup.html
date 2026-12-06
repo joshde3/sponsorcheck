@@ -6,22 +6,27 @@
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <h1>Sponsor Check</h1>
-    <form id="form">
-      <label for="name">Company name</label>
-      <div class="row">
-        <input id="name" name="name" autocomplete="off" maxlength="200" required />
-        <button type="submit">Check this company</button>
-      </div>
-      <p id="source" class="muted"></p>
-      <label for="country">Job country</label>
-      <div class="row">
-        <select id="country" name="country"></select>
-      </div>
-      <p id="country-source" class="muted"></p>
-    </form>
+    <header class="masthead">
+      <h1>Sponsor Check</h1>
+    </header>
+    <!-- The answer comes first: the popup checks the job you're on as soon as it opens. -->
     <section id="result" aria-live="polite"></section>
-    <p id="disclaimer" class="muted"></p>
+    <form id="form" class="query">
+      <div class="field">
+        <label for="name">Company</label>
+        <input id="name" name="name" autocomplete="off" maxlength="200" required />
+        <p id="source" class="hint"></p>
+      </div>
+      <div class="field">
+        <label for="country">Job's country</label>
+        <div class="row">
+          <select id="country" name="country"></select>
+          <button type="submit">Check</button>
+        </div>
+        <p id="country-source" class="hint"></p>
+      </div>
+    </form>
+    <footer id="disclaimer" class="disclaimer"></footer>
     <!-- MV3 extension pages forbid inline script, so the code lives in popup.js. -->
     <script src="popup.js"></script>
   </body>
