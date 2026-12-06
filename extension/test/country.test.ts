@@ -58,6 +58,27 @@ describe('detectCountry', () => {
     expect(detectCountry(doc, [])).toBeNull();
   });
 
+  it('reads the LinkedIn location line when the job title is not a heading (Dec 2026 layout)', () => {
+    // Shaped like linkedin.com/jobs/view/4424839439: generated classes, title in a <p>, no h1,
+    // the location line under it, and the job description far below.
+    const description = `<div class="k3j"><h2>About the job</h2><p>${'We are hiring engineers. '.repeat(100)}</p></div>`;
+    const doc = page(
+      `<main><div class="a8f2"><div class="b71c">
+         <div class="c0d9"><a href="https://www.linkedin.com/company/project44/life/"><img alt="project44 logo"></a>
+           <a href="https://www.linkedin.com/company/project44/life/">project44</a></div>
+         <p class="d4e1"><span>Software Engineer 2</span></p>
+         <div class="e5f6"><span>Bengaluru, Karnataka, India</span> · <span>Reposted 2 days ago</span> · <span>Over 100 applicants</span></div>
+         <p>No response insights available yet</p>
+       </div></div>${description}</main>`,
+      'Software Engineer 2 | project44 | LinkedIn',
+    );
+    expect(detectCompany(doc, 'https://www.linkedin.com/jobs/view/4424839439/')).toMatchObject({
+      name: 'project44',
+      country: 'IN',
+      countrySource: 'page',
+    });
+  });
+
   it('is part of detectCompany, so the Target Workday page gives India', () => {
     const doc = page('<div><h1>Sr Engineering Manager - Target India</h1><div data-automation-id="locations">Bangalore 540065</div></div>');
     expect(detectCompany(doc, 'https://target.wd5.myworkdayjobs.com/en-US/targetcareers/job/1')).toEqual({
