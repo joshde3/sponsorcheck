@@ -31,6 +31,7 @@ class BrandMatchTest {
         SponsorMatch monzo = company("Monzo Bank Ltd", 0.55);
         SponsorMatch monq = company("Monq Ltd", 0.4);
         assertThat(LookupService.uniqueBrandMatch("monzo", List.of(monzo, monq)))
+                .singleElement()
                 .satisfies(m -> {
                     assertThat(m.legalName()).isEqualTo("Monzo Bank Ltd");
                     assertThat(m.matchType()).isEqualTo(MatchType.BRAND);
@@ -38,12 +39,28 @@ class BrandMatchTest {
 
         // Two Barclays entities fit, so the rule stays out of it.
         assertThat(LookupService.uniqueBrandMatch("barclays",
-                List.of(company("Barclays Bank PLC", 0.75), company("Barclays Bank UK PLC", 0.6)))).isNull();
+                List.of(company("Barclays Bank PLC", 0.75), company("Barclays Bank UK PLC", 0.6)))).isEmpty();
         // Too short to trust as a prefix.
-        assertThat(LookupService.uniqueBrandMatch("bt", List.of(company("BT Group PLC", 0.4)))).isNull();
+        assertThat(LookupService.uniqueBrandMatch("bt", List.of(company("BT Group PLC", 0.4)))).isEmpty();
+    }
+
+    @Test
+    void oneLegalNameListedInTwoTownsIsStillOneEmployer() {
+        // The real register can list "Monzo Bank Ltd" in London and in Cardiff. Grouping by town (D21)
+        // makes them two entries, but it is one legal name, so it is still a brand match, with both towns.
+        List<SponsorMatch> result = LookupService.uniqueBrandMatch("monzo", List.of(
+                company("Monzo Bank Ltd", "London", 0.55), company("MONZO BANK LIMITED", "Cardiff", 0.55),
+                company("Monro Limited", "Coalville", 0.33)));
+
+        assertThat(result).extracting(SponsorMatch::town).containsExactly("London", "Cardiff");
+        assertThat(result).allSatisfy(m -> assertThat(m.matchType()).isEqualTo(MatchType.BRAND));
     }
 
     private static SponsorMatch company(String name, double score) {
-        return new SponsorMatch(name, "London", MatchType.SIMILAR, score, List.of(new Route("Skilled Worker", "Worker (A rating)")));
+        return company(name, "London", score);
+    }
+
+    private static SponsorMatch company(String name, String town, double score) {
+        return new SponsorMatch(name, town, MatchType.SIMILAR, score, List.of(new Route("Skilled Worker", "Worker (A rating)")));
     }
 }
