@@ -128,16 +128,25 @@ function* jobPostings(node: unknown, depth: number): Generator<Record<string, un
 }
 
 /**
- * The text around the page's main heading: the largest parent of the first h1 that is still short
- * (under 1,500 characters). That is the job's header card on LinkedIn and Workday, which holds the
- * location line, without reaching the footer or "similar jobs in London" lists.
+ * The text of the job's header card: the largest parent of an anchor element whose text is still
+ * short (under 1,500 characters). That card holds the location line ("Bengaluru, Karnataka, India ·
+ * Reposted 2 days ago") without reaching the description, the footer or "similar jobs in London".
+ *
+ * Anchors, in order: each h1, then each link to an employer page (/company/...). The link matters on
+ * LinkedIn, whose current layout doesn't mark the job title as a heading, but always links the
+ * employer at the top of the card (the logo link and the name link).
  */
 export function jobHeaderText(doc: Document): string {
-  const heading = doc.querySelector('h1');
-  if (!heading) return '';
-  let best = heading.textContent ?? '';
-  let scope: Element | null = heading.parentElement;
-  for (let level = 0; level < 6 && scope; level++, scope = scope.parentElement) {
+  // Only the first two employer links: later ones belong to "similar jobs" cards with their own locations.
+  const companyLinks = [...doc.querySelectorAll('a[href*="/company/"]')].slice(0, 2);
+  const anchors = [...doc.querySelectorAll('h1'), ...companyLinks];
+  return anchors.map(cardText).filter(Boolean).join('\n');
+}
+
+function cardText(anchor: Element): string {
+  let best = anchor.textContent ?? '';
+  let scope: Element | null = anchor.parentElement;
+  for (let level = 0; level < 8 && scope; level++, scope = scope.parentElement) {
     const text = scope.textContent ?? '';
     if (text.length > 1500) break;
     best = text;

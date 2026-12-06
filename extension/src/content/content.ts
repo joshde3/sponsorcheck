@@ -11,16 +11,15 @@ import { removeBadge, showPending, showResult } from './badge';
  * load. A MutationObserver re-runs detection after the page settles, and we only call the API
  * when the detected name actually changes.
  */
-declare global {
-  interface Window {
-    __sponsorCheckLoaded?: boolean;
-  }
-}
-
-if (!window.__sponsorCheckLoaded) {
-  window.__sponsorCheckLoaded = true;
-  start();
-}
+// Taking over from an earlier copy of this script (D30). Chrome can leave one in the tab:
+//  - the popup injects us on a page where we already run, or
+//  - the extension was reloaded or updated. The old copy is cut off from the extension
+//    ("orphaned") but keeps running, and it shares the window with the new copy.
+// A window flag such as `if (window.loaded) return` would make the new copy exit, leaving only the
+// orphan, which can't answer the popup. Instead, the new copy tells any old one to stop, then starts.
+const STOP_EVENT = 'sponsor-check:stop';
+document.dispatchEvent(new CustomEvent(STOP_EVENT));
+start();
 
 function start(): void {
   let current: Detection | null = null;
@@ -46,17 +45,35 @@ function start(): void {
   };
 
   // Debounced: LinkedIn mutates the DOM hundreds of times while loading one job.
-  new MutationObserver(() => {
+  const observer = new MutationObserver(() => {
     clearTimeout(timer);
     timer = setTimeout(run, 500);
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
 
-  // The popup asks what we found, to pre-fill its text box.
-  chrome.runtime.onMessage.addListener((message: Message, _sender, sendResponse) => {
+  // The popup asks what we found, to pre-fill its form.
+  const onMessage = (message: Message, _sender: chrome.runtime.MessageSender, sendResponse: (d: Detection | null) => void) => {
     if (message.type !== 'get-detection') return false;
     sendResponse(detectCompany(document, location.href));
     return false;
-  });
+  };
+  chrome.runtime.onMessage.addListener(onMessage);
+
+  // Registered after our own STOP_EVENT was sent, so only a later copy stops this one.
+  document.addEventListener(
+    STOP_EVENT,
+    () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      current = null;
+      try {
+        chrome.runtime.onMessage.removeListener(onMessage);
+      } catch {
+        // An orphaned copy can't reach chrome.runtime any more; there is nothing to remove.
+      }
+    },
+    { once: true },
+  );
 
   run();
 }
