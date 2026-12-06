@@ -1,7 +1,8 @@
 import { DISCLAIMER } from '../shared/config';
 import type { CheckResult } from '../shared/types';
 import type { Verdict } from '../shared/wording';
-import { formatDate, verdictFor } from '../shared/wording';
+import type { PostingSignal } from '../detect/posting';
+import { formatDate, postingLine, verdictFor } from '../shared/wording';
 
 /**
  * The on-page badge: a small fixed box in the bottom-right corner, inside a shadow root.
@@ -34,6 +35,8 @@ const STYLE = `
   a { color: inherit; font-weight: 600; text-underline-offset: 2px; }
   ul { margin: 6px 0 0; padding: 0; list-style: none; }
   li { padding: 1px 0; font-weight: 600; }
+  .posting { margin-top: 10px; padding-top: 8px; border-top: 1px solid currentColor; border-top-color: color-mix(in srgb, currentColor 35%, transparent); font-weight: 600; }
+  .quote { font-weight: 400; font-style: italic; }
   .muted { margin-top: 8px; font-size: 12px; opacity: .9; }
   .muted + .muted { margin-top: 4px; }
   button { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; display: grid; place-items: center;
@@ -66,7 +69,7 @@ export function showPending(doc: Document, company: string): void {
   render(doc, 'pending', [el(doc, 'div', 'label', 'Checking'), el(doc, 'div', 'headline', `${company}…`)]);
 }
 
-export function showResult(doc: Document, company: string, result: CheckResult): void {
+export function showResult(doc: Document, company: string, result: CheckResult, posting: PostingSignal | null = null): void {
   const v = verdictFor(result);
   const parts = [el(doc, 'div', 'label', v.label), el(doc, 'div', 'headline', v.headline)];
   if (v.detail) parts.push(el(doc, 'div', 'detail', v.detail));
@@ -86,6 +89,12 @@ export function showResult(doc: Document, company: string, result: CheckResult):
       parts.push(list);
     }
     parts.push(el(doc, 'div', 'muted', `Job post shows "${company}". Register as of ${formatDate(r.dataAsOf)}.`));
+  }
+  if (posting) {
+    const line = postingLine(posting);
+    const block = el(doc, 'div', 'posting', line.lead);
+    block.append(el(doc, 'div', 'quote', line.quote));
+    parts.push(block);
   }
   if (result.status === 'answer' || result.status === 'no-register') parts.push(el(doc, 'div', 'muted', DISCLAIMER));
   render(doc, v.tone, parts);

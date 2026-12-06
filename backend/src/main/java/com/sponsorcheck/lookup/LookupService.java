@@ -38,6 +38,15 @@ public class LookupService {
     /** If the runner-up is this close to the best, we can't tell them apart, so the user picks (D7 guardrail). */
     static final double AMBIGUITY_GAP = 0.05;
 
+    /**
+     * Words a company adds after its brand in its legal name (D32). Legal forms such as "Ltd" are
+     * already removed by the normaliser. Kept short on purpose: a word like "Solutions" or "Care"
+     * often names a different business, so it isn't here.
+     */
+    static final Set<String> BRAND_EXTRA_WORDS = Set.of(
+            "bank", "group", "holdings", "holding", "uk", "gb", "britain", "europe", "emea", "international",
+            "global", "services", "technology", "technologies", "tech", "digital", "london", "financial");
+
     /** Most companies returned for POSSIBLE_MATCHES. More is noise in a popup. */
     static final int MAX_MATCHES = 5;
 
@@ -77,7 +86,48 @@ public class LookupService {
             type = MatchType.SIMILAR;
         }
         List<SponsorMatch> companies = groupByCompany(rows, type);
+        if (type == MatchType.SIMILAR && decide(companies) != Outcome.MATCH) {
+            SponsorMatch brand = uniqueBrandMatch(normalised, companies);
+            if (brand != null) {
+                return new CheckResponse(country, query, Outcome.MATCH, dataAsOf, List.of(brand));
+            }
+        }
         return new CheckResponse(country, query, decide(companies), dataAsOf, trim(companies));
+    }
+
+    /**
+     * D32: "Monzo" on a job post and "Monzo Bank Ltd" on the register score only 0.55 by trigrams,
+     * because pg_trgm's score falls as the register name gets longer. But the register name is the
+     * brand plus a generic word, which is how companies name their legal entities. If exactly one
+     * company on the register has that shape, it is the employer. If two do ("Barclays Bank" and
+     * "Barclays Bank UK"), we can't tell them apart, and the usual rules (D22) decide.
+     */
+    static SponsorMatch uniqueBrandMatch(String normalisedQuery, List<SponsorMatch> companies) {
+        if (normalisedQuery.length() < 3) {
+            return null;   // "bt", "hp": too short to trust as a prefix
+        }
+        List<SponsorMatch> brandShaped = companies.stream()
+                .filter(company -> isBrandPlusExtraWords(normalisedQuery, company.legalName()))
+                .toList();
+        if (brandShaped.size() != 1) {
+            return null;
+        }
+        SponsorMatch only = brandShaped.getFirst();
+        return new SponsorMatch(only.legalName(), only.town(), MatchType.BRAND, only.score(), only.routes());
+    }
+
+    /** True for ("monzo", "Monzo Bank Ltd") and ("acme", "Acme UK Holdings Limited"), false for ("acme", "Acme Foods Ltd"). */
+    static boolean isBrandPlusExtraWords(String normalisedQuery, String legalName) {
+        List<String> query = List.of(normalisedQuery.split(" "));
+        for (String part : NameNormaliser.splitTradingAs(legalName)) {
+            List<String> words = List.of(NameNormaliser.normalise(part).split(" "));
+            if (words.size() > query.size()
+                    && words.subList(0, query.size()).equals(query)
+                    && BRAND_EXTRA_WORDS.containsAll(words.subList(query.size(), words.size()))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Several rows per company (one per route, D19) become one entry with a list of routes. */

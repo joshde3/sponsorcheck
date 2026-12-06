@@ -10,6 +10,9 @@ import type { CheckResponse } from '../shared/types';
  */
 export const TTL_MS = 24 * 60 * 60 * 1000;
 const PREFIX = 'check:';
+// Bump when the API's answers change meaning, so old cached answers are ignored (v2: brand matches, D32).
+// Old entries still start with PREFIX, so prune() removes them once they expire.
+const VERSION = 'v2:';
 
 interface Entry {
   storedAt: number;
@@ -18,7 +21,7 @@ interface Entry {
 
 /** Same company typed with different case or spacing shares one entry. The server does the real normalising. */
 export function cacheKey(country: string, name: string): string {
-  return `${PREFIX}${country.toUpperCase()}:${name.trim().replace(/\s+/g, ' ').toLowerCase()}`;
+  return `${PREFIX}${VERSION}${country.toUpperCase()}:${name.trim().replace(/\s+/g, ' ').toLowerCase()}`;
 }
 
 export function isFresh(entry: Entry, now: number): boolean {

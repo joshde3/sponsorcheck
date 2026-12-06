@@ -15,7 +15,12 @@ public record CheckResponse(String country, String query, Outcome outcome, Local
 
     public enum Outcome { MATCH, POSSIBLE_MATCHES, NO_MATCH }
 
-    public enum MatchType { EXACT, SIMILAR }
+    /**
+     * EXACT: same normalised name. SIMILAR: close by trigram score.
+     * BRAND: the register name is the job post's name plus only generic words such as "Bank" or "Group"
+     * ("Monzo" and "Monzo Bank Ltd"), and no other company on the register fits that pattern (D32).
+     */
+    public enum MatchType { EXACT, SIMILAR, BRAND }
 
     /** One company: its register lines grouped by legal name and town, with every route it may sponsor on. */
     public record SponsorMatch(String legalName, String town, MatchType matchType, double score,
