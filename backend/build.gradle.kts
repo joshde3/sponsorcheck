@@ -49,3 +49,9 @@ tasks.test {
     // "Asia/Calcutta" name, which the Postgres 17 image rejects on connect.
     systemProperty("user.timezone", "UTC")
 }
+
+// Only the runnable jar. Without this, Gradle also writes "-plain.jar" next to it,
+// and the Dockerfile would have to pick the right one.
+tasks.named<Jar>("jar") {
+    enabled = false
+}
