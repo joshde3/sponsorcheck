@@ -215,3 +215,10 @@ Status: **Accepted**. Plan approved by Joshua on 22 Nov 2026.
 - **Meaning:** "Recognised sponsor" means the IND lets this employer apply for work and highly skilled migrant permits through the faster sponsor procedure. Highly skilled migrant permits need it, so for most tech jobs a Dutch employer that isn't on the list can't sponsor that permit. The IND's other registers (research, study, exchange, au pair) aren't read.
 - **Trade-off:** Scraping a page is more fragile than a file: a redesign of ind.nl breaks the import (then it is rejected and alerts, and the old data stays). The site may also block unusual clients; the request is a plain GET once a day.
 
+## D36. Where there is no register, the job post's own words decide the colour
+- **Decision (Joshua, 7 Dec 2026):** For a job in a country with no register we read (India, Germany, the US for now, and "coming soon" countries), a post that clearly offers sponsorship (D33's "offers") shows a green **Sponsor** verdict, headlined "The job post offers visa sponsorship". A post that clearly refuses it shows a red **No sponsorship**. A post that only asks for a right to work, or says nothing, stays grey "No register". The toolbar mark follows the same rule (✓, ✗, –).
+- **Why:** With no register, the post is the only evidence there is, and an explicit "we sponsor visas" is exactly what the user wants to know. Grey "No register" over a post that says "visa sponsorship available" looked like the extension had missed it.
+- **What this changes in D33:** D33 said the post never changes the verdict. That still holds wherever there is a register: the register is official and decides. The post decides only where there is nothing official to check.
+- **Keeping it honest:** The headline says the answer comes from the post, the detail says the country has no public register, and the sentence is quoted underneath, so a green from a post never looks like a green from a government list.
+- **Trade-off:** A post can promise sponsorship it doesn't deliver, and the pattern matcher can misread an unusual sentence. Both are visible to the user, because the quote is always shown.
+

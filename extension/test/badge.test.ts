@@ -47,6 +47,38 @@ describe('countries without a register', () => {
     expect(v).toMatchObject({ tone: 'none', headline: 'No public sponsor register for India' });
   });
 
+  describe('countries without a register (D36)', () => {
+    const offers = { stance: 'offers' as const, quote: 'We offer visa sponsorship for this role.' };
+    const refuses = { stance: 'no-sponsorship' as const, quote: 'We are unable to offer visa sponsorship.' };
+
+    it('turns green when the job post offers sponsorship', () => {
+      expect(verdictFor({ status: 'no-register', country: 'IN' }, offers)).toMatchObject({
+        tone: 'yes', label: 'Sponsor', headline: 'The job post offers visa sponsorship',
+      });
+    });
+
+    it('turns red when the job post refuses sponsorship', () => {
+      expect(verdictFor({ status: 'no-register', country: 'DE' }, refuses)).toMatchObject({ tone: 'no', label: 'No sponsorship' });
+    });
+
+    it('stays grey when the post only asks for a right to work, or says nothing', () => {
+      expect(verdictFor({ status: 'no-register', country: 'IN' }, { stance: 'right-to-work', quote: 'Must have the right to work in India.' }).tone).toBe('none');
+      expect(verdictFor({ status: 'no-register', country: 'IN' }).tone).toBe('none');
+    });
+
+    it('never overrides a register answer', () => {
+      const notFound = { status: 'answer' as const, response: { country: 'GB', query: 'Acme', outcome: 'NO_MATCH' as const, dataAsOf: '2026-12-01', matches: [] } };
+      expect(verdictFor(notFound, offers)).toMatchObject({ tone: 'no', label: 'Not found' });
+    });
+
+    it('shows the green verdict and the quote on the badge', () => {
+      showResult(document, 'Infosys', { status: 'no-register', country: 'IN' }, offers);
+      const root = document.getElementById('sponsor-check-badge')!.shadowRoot!;
+      expect(root.querySelector('.label')!.textContent).toBe('Sponsor');
+      expect(root.textContent).toContain('We offer visa sponsorship for this role.');
+    });
+  });
+
   it('marks Ireland as coming soon', () => {
     expect(verdictFor({ status: 'no-register', country: 'IE' }).headline).toBe('Ireland: coming soon');
   });
