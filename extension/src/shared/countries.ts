@@ -9,8 +9,8 @@ export type RegisterInfo =
 
 const REGISTERS: Record<string, RegisterInfo> = {
   GB: { kind: 'register', label: 'UK sponsor register' },
-  NL: { kind: 'planned', label: 'Dutch IND register of recognised sponsors' },
-  IE: { kind: 'planned', label: 'Irish employment permit statistics' },
+  NL: { kind: 'register', label: 'Dutch IND register of recognised sponsors' },
+  IE: { kind: 'register', label: 'Irish employment permit statistics' },
   DE: {
     kind: 'none',
     note: 'Germany has no official public list of visa sponsors. Most skilled-worker routes need a job offer, not a licensed employer.',

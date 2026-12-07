@@ -16,6 +16,7 @@ class BrandMatchTest {
         assertThat(LookupService.isBrandPlusExtraWords("monzo", "Monzo Bank Ltd")).isTrue();
         assertThat(LookupService.isBrandPlusExtraWords("acme", "ACME UK Holdings Limited")).isTrue();
         assertThat(LookupService.isBrandPlusExtraWords("deliveroo", "Acme Ltd t/a Deliveroo Group")).isTrue();
+        assertThat(LookupService.isBrandPlusExtraWords("adyen", "Adyen Nederland B.V.")).isTrue();   // Dutch register
     }
 
     @Test
@@ -56,11 +57,24 @@ class BrandMatchTest {
         assertThat(result).allSatisfy(m -> assertThat(m.matchType()).isEqualTo(MatchType.BRAND));
     }
 
+    @Test
+    void dutchRowsWithoutRoutesGiveAnEmptyRouteList() {
+        // The IND register (D35) has no routes or ratings, so the popup must not show "null: null".
+        List<SponsorMatch> grouped = LookupService.groupByCompany(List.of(
+                new CandidateRow("Booking.com B.V.", null, null, null, null, java.time.LocalDate.of(2026, 12, 1), 1.0)),
+                MatchType.EXACT);
+
+        assertThat(grouped).singleElement().satisfies(m -> {
+            assertThat(m.town()).isNull();
+            assertThat(m.routes()).isEmpty();
+        });
+    }
+
     private static SponsorMatch company(String name, double score) {
         return company(name, "London", score);
     }
 
     private static SponsorMatch company(String name, String town, double score) {
-        return new SponsorMatch(name, town, MatchType.SIMILAR, score, List.of(new Route("Skilled Worker", "Worker (A rating)")));
+        return new SponsorMatch(name, town, MatchType.SIMILAR, score, List.of(new Route("Skilled Worker", "Worker (A rating)")), null);
     }
 }

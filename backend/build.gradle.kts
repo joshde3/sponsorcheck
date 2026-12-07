@@ -34,6 +34,12 @@ dependencies {
     // Parsing the UK register CSV
     implementation("org.apache.commons:commons-csv:1.14.1")
 
+    // Parsing the Dutch IND register, which is an HTML table (D35)
+    implementation("org.jsoup:jsoup:1.24.1")
+
+    // Reading the Irish permit statistics, which are Excel files (D37)
+    implementation("org.apache.poi:poi-ooxml:6.0.0")
+
     // Tests against a real Postgres in Docker (D17)
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-starter-restclient-test")
@@ -48,4 +54,10 @@ tasks.test {
     // Pin the test JVM time zone. Some Windows setups report the legacy
     // "Asia/Calcutta" name, which the Postgres 17 image rejects on connect.
     systemProperty("user.timezone", "UTC")
+}
+
+// Only the runnable jar. Without this, Gradle also writes "-plain.jar" next to it,
+// and the Dockerfile would have to pick the right one.
+tasks.named<Jar>("jar") {
+    enabled = false
 }
