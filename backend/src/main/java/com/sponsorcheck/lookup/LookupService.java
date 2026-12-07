@@ -29,8 +29,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class LookupService {
 
-    /** Countries with a register loaded. NL and IE are added when their importers exist. */
-    static final Set<String> SUPPORTED_COUNTRIES = Set.of("GB");
+    /** Countries with a register loaded. IE is added when its importer exists. */
+    static final Set<String> SUPPORTED_COUNTRIES = Set.of("GB", "NL");
 
     /** A similar name must score at least this to count as a confident match. */
     static final double MATCH_THRESHOLD = 0.6;
@@ -45,7 +45,9 @@ public class LookupService {
      */
     static final Set<String> BRAND_EXTRA_WORDS = Set.of(
             "bank", "group", "holdings", "holding", "uk", "gb", "britain", "europe", "emea", "international",
-            "global", "services", "technology", "technologies", "tech", "digital", "london", "financial");
+            "global", "services", "technology", "technologies", "tech", "digital", "london", "financial",
+            // Dutch register (D35): "Booking.com Nederland B.V." is still Booking.com
+            "nederland", "netherlands", "benelux");
 
     /** Most companies returned for POSSIBLE_MATCHES. More is noise in a popup. */
     static final int MAX_MATCHES = 5;
@@ -148,7 +150,9 @@ public class LookupService {
                         group.getFirst().town(),
                         type,
                         round(group.stream().mapToDouble(CandidateRow::score).max().orElse(0)),
-                        group.stream().map(r -> new Route(r.route(), r.rating())).distinct().toList()))
+                        group.stream()
+                                .filter(r -> r.route() != null)   // the Dutch register has no routes
+                                .map(r -> new Route(r.route(), r.rating())).distinct().toList()))
                 .sorted(Comparator.comparingDouble(SponsorMatch::score).reversed())
                 .toList();
     }

@@ -9,7 +9,7 @@ export type RegisterInfo =
 
 const REGISTERS: Record<string, RegisterInfo> = {
   GB: { kind: 'register', label: 'UK sponsor register' },
-  NL: { kind: 'planned', label: 'Dutch IND register of recognised sponsors' },
+  NL: { kind: 'register', label: 'Dutch IND register of recognised sponsors' },
   IE: { kind: 'planned', label: 'Irish employment permit statistics' },
   DE: {
     kind: 'none',
