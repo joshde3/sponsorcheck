@@ -70,7 +70,7 @@ export function showPending(doc: Document, company: string): void {
 }
 
 export function showResult(doc: Document, company: string, result: CheckResult, posting: PostingSignal | null = null): void {
-  const v = verdictFor(result);
+  const v = verdictFor(result, posting);
   const parts = [el(doc, 'div', 'label', v.label), el(doc, 'div', 'headline', v.headline)];
   if (v.detail) parts.push(el(doc, 'div', 'detail', v.detail));
 
@@ -88,7 +88,7 @@ export function showResult(doc: Document, company: string, result: CheckResult, 
       for (const m of r.matches.slice(0, 3)) list.appendChild(el(doc, 'li', '', m.legalName));
       parts.push(list);
     }
-    parts.push(el(doc, 'div', 'muted', `Job post shows "${company}". Register as of ${formatDate(r.dataAsOf)}.`));
+    parts.push(el(doc, 'div', 'muted', `Job post shows "${company}". Data as of ${formatDate(r.dataAsOf)}.`));
   }
   if (posting) {
     const line = postingLine(posting);

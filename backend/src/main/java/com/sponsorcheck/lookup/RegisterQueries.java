@@ -22,7 +22,7 @@ class RegisterQueries {
     /** Tier 1: the normalised names are identical. Uses the B-tree index on (country, normalised_name). */
     List<CandidateRow> findExact(String country, String normalisedName) {
         return jdbc.sql("""
-                        SELECT legal_name, town, route, rating, data_as_of, 1.0 AS score
+                        SELECT legal_name, town, route, rating, permits_issued, data_as_of, 1.0 AS score
                         FROM register_entry
                         WHERE country = :country AND normalised_name = :name
                         ORDER BY legal_name, route
@@ -42,7 +42,7 @@ class RegisterQueries {
      */
     List<CandidateRow> findSimilar(String country, String normalisedName) {
         return jdbc.sql("""
-                        SELECT legal_name, town, route, rating, data_as_of,
+                        SELECT legal_name, town, route, rating, permits_issued, data_as_of,
                                similarity(normalised_name, :name) AS score
                         FROM register_entry
                         WHERE country = :country AND normalised_name % :name

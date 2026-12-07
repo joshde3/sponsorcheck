@@ -3,14 +3,22 @@
  * The extension decides this itself, so a job in a country with no register never calls the API.
  */
 export type RegisterInfo =
-  | { kind: 'register'; label: string } // imported and live
+  // imported and live; notFoundNote replaces the default "Not found" explanation where the list
+  // is optional for sponsoring (D38)
+  | { kind: 'register'; label: string; notFoundNote?: string }
   | { kind: 'planned'; label: string } // on the roadmap, not imported yet
   | { kind: 'none'; note: string; link?: { text: string; href: string } };
 
 const REGISTERS: Record<string, RegisterInfo> = {
   GB: { kind: 'register', label: 'UK sponsor register' },
-  NL: { kind: 'planned', label: 'Dutch IND register of recognised sponsors' },
-  IE: { kind: 'planned', label: 'Irish employment permit statistics' },
+  NL: { kind: 'register', label: 'Dutch IND register of recognised sponsors' },
+  IE: { kind: 'register', label: 'Irish employment permit statistics' },
+  DK: {
+    kind: 'register',
+    label: 'Danish Fast-track Scheme list',
+    notFoundNote:
+      'Certification is optional in Denmark: any employer can hire through the Pay Limit or Positive List schemes. Certified companies get faster processing.',
+  },
   DE: {
     kind: 'none',
     note: 'Germany has no official public list of visa sponsors. Most skilled-worker routes need a job offer, not a licensed employer.',
@@ -37,4 +45,4 @@ export function countryName(code: string): string {
 }
 
 /** Countries offered in the popup's picker: ours first, then common destinations for job seekers. */
-export const PICKER_COUNTRIES = ['GB', 'NL', 'IE', 'DE', 'IN', 'US', 'CA', 'AU', 'SG', 'AE', 'FR', 'ES', 'PL'];
+export const PICKER_COUNTRIES = ['GB', 'NL', 'IE', 'DK', 'DE', 'IN', 'US', 'CA', 'AU', 'SG', 'AE', 'FR', 'ES', 'PL'];

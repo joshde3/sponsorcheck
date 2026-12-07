@@ -17,6 +17,11 @@ class NameNormaliserTest {
             The Ångström Café Ltd               | angstrom cafe
             Booking.com B.V.                    | bookingcom
             ASML Netherlands BV                 | asml netherlands
+            ZTE Coöperatief U.A.                | zte cooperatief
+            3Shape A/S                          | 3shape
+            A.T. Kearney P/S                    | at kearney
+            Accura Advokatpartnerselskab        | accura advokatpartnerselskab
+            Novo Nordisk ApS                    | novo nordisk
             Stripe Payments Europe DAC          | stripe payments europe
             Acme Widgets Public Limited Company | acme widgets
             Acme UK Ltd PLC                     | acme uk

@@ -12,6 +12,11 @@ spring:
     hikari:
       maximum-pool-size: 5   # small instance, few concurrent requests
 
+sponsorcheck:
+  import:
+    # healthchecks.io ping URL for the import job (D6). Empty = no ping (local runs).
+    healthcheck-url: ${HEALTHCHECK_URL:}
+
 server:
   port: ${PORT:8080}   # Railway sets PORT
 

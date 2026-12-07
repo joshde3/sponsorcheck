@@ -16,6 +16,8 @@ export interface SponsorMatch {
   matchType: 'EXACT' | 'SIMILAR' | 'BRAND'; // BRAND: "Monzo" vs "Monzo Bank Ltd" (D32)
   score: number;
   routes: Route[];
+  /** Ireland only (D37): employment permits issued in the 12 months up to dataAsOf. */
+  permitsIssued?: number | null;
 }
 
 export interface CheckResponse {
@@ -54,5 +56,6 @@ export interface Detection {
 
 // Messages between the content script, popup and service worker.
 export type Message =
-  | { type: 'check'; name: string; country: string | null }
+  // posting only colours the toolbar mark where there is no register (D36); the API never sees it.
+  | { type: 'check'; name: string; country: string | null; posting?: PostingSignal | null }
   | { type: 'get-detection' };

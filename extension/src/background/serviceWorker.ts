@@ -1,4 +1,5 @@
 import { API_BASE } from '../shared/config';
+import type { PostingSignal } from '../detect/posting';
 import type { CheckResult, Message } from '../shared/types';
 import { fetchCheck } from './api';
 import { CheckCache } from './cache';
@@ -25,24 +26,27 @@ chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) =>
     store: (country, name, response) => cache.put(country, name, response),
     fetch: (country, name) => fetchCheck(API_BASE, country, name),
   }).then((result) => {
-    if (sender.tab?.id !== undefined) setToolbarBadge(sender.tab.id, result);
+    if (sender.tab?.id !== undefined) setToolbarBadge(sender.tab.id, result, message.posting ?? null);
     sendResponse(result);
   });
   return true; // keeps the channel open for the async sendResponse
 });
 
 /** A small mark on the toolbar icon, per tab, so the answer is visible even if the page hides our badge. */
-function setToolbarBadge(tabId: number, result: CheckResult): void {
-  const [text, color] = toolbarMark(result);
+function setToolbarBadge(tabId: number, result: CheckResult, posting: PostingSignal | null): void {
+  const [text, color] = toolbarMark(result, posting);
   chrome.action.setBadgeText({ tabId, text });
   chrome.action.setBadgeBackgroundColor({ tabId, color });
 }
 
-function toolbarMark(result: CheckResult): [string, string] {
+function toolbarMark(result: CheckResult, posting: PostingSignal | null): [string, string] {
   switch (result.status) {
     case 'answer':
       return result.response.outcome === 'MATCH' ? ['✓', '#1a7f37'] : result.response.outcome === 'POSSIBLE_MATCHES' ? ['?', '#9a6700'] : ['✗', '#b42318'];
     case 'no-register':
+      // No register to check: the job post's own words decide the colour (D36), as on the badge.
+      if (posting?.stance === 'offers') return ['✓', '#1a7f37'];
+      if (posting?.stance === 'no-sponsorship') return ['✗', '#b42318'];
       return ['–', '#6e7781'];
     case 'unknown-country':
       return ['?', '#6e7781'];
