@@ -48,28 +48,31 @@ class HealthcheckPingerTest {
 
     @Test
     void successPingsTheCheckUrlWithASummary() {
-        boolean ok = pinger(baseUrl).report("GB",
-                new ImportResult(ImportResult.Status.SUCCEEDED, 151274, "imported"));
+        String body = HealthcheckPinger.summary("GB", new ImportResult(ImportResult.Status.SUCCEEDED, 151274, null));
+
+        boolean ok = pinger(baseUrl).report(true, body);
 
         assertThat(ok).isTrue();
-        assertThat(requests).containsExactly("/ping/abc GB import SUCCEEDED: 151274 rows. imported");
+        assertThat(requests).containsExactly("/ping/abc GB import SUCCEEDED: 151274 rows.");
     }
 
     @Test
     void rejectedAndFailedPingTheFailEndpoint() {
-        pinger(baseUrl).report("GB", new ImportResult(ImportResult.Status.REJECTED, 10, "too few rows"));
-        pinger(baseUrl + "/").report("GB", new ImportResult(ImportResult.Status.FAILED, 0, null));
+        pinger(baseUrl).report(false,
+                HealthcheckPinger.summary("NL", new ImportResult(ImportResult.Status.REJECTED, 10, "too few rows")));
+        pinger(baseUrl + "/").report(false,
+                HealthcheckPinger.summary("GB", new ImportResult(ImportResult.Status.FAILED, 0, null)));
 
         assertThat(requests).containsExactly(
-                "/ping/abc/fail GB import REJECTED: 10 rows. too few rows",
-                "/ping/abc/fail GB import FAILED: 0 rows. ");
+                "/ping/abc/fail NL import REJECTED: 10 rows. too few rows",
+                "/ping/abc/fail GB import FAILED: 0 rows.");
     }
 
     @Test
     void retriesAServerErrorThenSucceeds() {
         failuresLeft.set(2);
 
-        boolean ok = pinger(baseUrl).report("GB", new ImportResult(ImportResult.Status.SUCCEEDED, 1, ""));
+        boolean ok = pinger(baseUrl).report(true, "GB ok");
 
         assertThat(ok).isTrue();
         assertThat(requests).hasSize(3);
@@ -79,7 +82,7 @@ class HealthcheckPingerTest {
     void givesUpQuietlyWhenHealthchecksIsDown() {
         failuresLeft.set(10);
 
-        boolean ok = pinger(baseUrl).report("GB", new ImportResult(ImportResult.Status.SUCCEEDED, 1, ""));
+        boolean ok = pinger(baseUrl).report(true, "GB ok");
 
         assertThat(ok).isFalse();
         assertThat(requests).hasSize(3);
@@ -89,7 +92,7 @@ class HealthcheckPingerTest {
     void unreachableHostDoesNotThrow() {
         server.stop(0);
 
-        boolean ok = pinger(baseUrl).report("GB", new ImportResult(ImportResult.Status.SUCCEEDED, 1, ""));
+        boolean ok = pinger(baseUrl).report(true, "GB ok");
 
         assertThat(ok).isFalse();
     }
@@ -99,7 +102,7 @@ class HealthcheckPingerTest {
         HealthcheckPinger off = pinger("  ");
 
         assertThat(off.enabled()).isFalse();
-        assertThat(off.report("GB", new ImportResult(ImportResult.Status.SUCCEEDED, 1, ""))).isFalse();
+        assertThat(off.report(true, "GB ok")).isFalse();
         assertThat(requests).isEmpty();
     }
 }

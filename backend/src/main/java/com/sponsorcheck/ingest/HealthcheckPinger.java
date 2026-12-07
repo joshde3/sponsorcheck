@@ -45,22 +45,28 @@ public class HealthcheckPinger {
         return !checkUrl.isEmpty();
     }
 
-    /** The URL to ping for this result. */
-    String urlFor(ImportResult result) {
+    /** The URL to ping: the check itself on success, {@code /fail} otherwise. */
+    String urlFor(boolean succeeded) {
         String base = checkUrl.endsWith("/") ? checkUrl.substring(0, checkUrl.length() - 1) : checkUrl;
-        return result.status() == ImportResult.Status.SUCCEEDED ? base : base + "/fail";
+        return succeeded ? base : base + "/fail";
     }
 
-    /** Returns true if healthchecks.io accepted the ping. Never throws. */
-    public boolean report(String country, ImportResult result) {
+    /** One line per register, e.g. "GB import SUCCEEDED: 151274 rows." */
+    public static String summary(String country, ImportResult result) {
+        return "%s import %s: %d rows. %s".formatted(country, result.status(), result.rowCount(),
+                result.message() == null ? "" : result.message()).strip();
+    }
+
+    /**
+     * Sends one ping for the whole run. The body shows up in the healthchecks.io event log,
+     * so an alert email says which register failed and why.
+     * Returns true if healthchecks.io accepted the ping. Never throws.
+     */
+    public boolean report(boolean succeeded, String body) {
         if (!enabled()) {
             return false;
         }
-        // The body shows up in the healthchecks.io event log, so an alert email says why.
-        String body = "%s import %s: %d rows. %s".formatted(
-                country, result.status(), result.rowCount(),
-                result.message() == null ? "" : result.message());
-        HttpRequest request = HttpRequest.newBuilder(URI.create(urlFor(result)))
+        HttpRequest request = HttpRequest.newBuilder(URI.create(urlFor(succeeded)))
                 .timeout(Duration.ofSeconds(10))
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();

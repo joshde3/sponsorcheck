@@ -37,7 +37,7 @@ mistake can't run up a bill (D5).
 
 ## 3. healthchecks.io
 
-1. Sign up (free plan) and **Add Check**, named `sponsorcheck import GB`.
+1. Sign up (free plan) and **Add Check**, named `sponsorcheck import`.
 2. Schedule: **Cron**, `0 6 * * *`, time zone UTC, grace time 2 hours.
 3. Copy its ping URL (`https://hc-ping.com/<uuid>`). The UUID is a secret of sorts: anyone with
    it can mark the check as fine. Keep it in Railway variables only, never in git.
@@ -51,17 +51,19 @@ mistake can't run up a bill (D5).
    import should alert, not loop. No healthcheck path and no domain.
 4. **Variables:** the same three database lines as the api service, plus
    ```
-   SPONSORCHECK_IMPORT_SOURCE=GB
+   SPONSORCHECK_IMPORT_SOURCE=GB,NL
    SPRING_MAIN_WEB_APPLICATION_TYPE=none
    HEALTHCHECK_URL=https://hc-ping.com/<uuid>
    ```
    Spring maps `SPONSORCHECK_IMPORT_SOURCE` to `sponsorcheck.import.source`, which switches on
-   the import command (D3). With no web server, the app runs the import and exits:
-   code 0 when the new data is live, 1 when it isn't.
+   the import command (D3). With no web server, the app imports each listed register and exits:
+   code 0 when every one is live, 1 when any failed. One healthchecks.io ping covers the whole
+   run, and its log says which register failed (D35).
 5. First run: either wait for 06:00 UTC, or set the schedule to `*/5 * * * *` for one run and then
-   put it back to `0 6 * * *`. The log ends with
-   the row count (about 151,000 for GB), and healthchecks.io shows a green ping.
-6. Check the data: `curl "https://<domain>/v1/check?country=GB&name=monzo"`.
+   put it back to `0 6 * * *`. The log shows one
+   line per register (about 151,000 rows for GB, 13,000 for NL), and healthchecks.io shows a green ping.
+6. Check the data: `curl "https://<domain>/v1/check?country=GB&name=monzo"` and
+   `curl "https://<domain>/v1/check?country=NL&name=booking.com"`.
 
 ## 5. The extension
 

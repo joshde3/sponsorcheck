@@ -1,5 +1,7 @@
 package com.sponsorcheck.ingest;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -12,8 +14,11 @@ import org.springframework.stereotype.Component;
  * Second entry point of the same app (DECISIONS.md D3): run one import, then exit.
  *
  * <pre>
- * java -jar app.jar --spring.main.web-application-type=none --sponsorcheck.import.source=GB
+ * java -jar app.jar --spring.main.web-application-type=none --sponsorcheck.import.source=GB,NL
  * </pre>
+ *
+ * Several registers can be listed, separated by commas. Each is imported on its own (one failing
+ * leaves the others' new data live), and the run counts as successful only if all of them are.
  *
  * Railway's cron service runs exactly this command. Exit code 0 = new data is live, 1 = not.
  * If HEALTHCHECK_URL is set, the result is also reported to healthchecks.io (D6).
@@ -24,28 +29,43 @@ public class ImportCommand implements ApplicationRunner, ExitCodeGenerator {
 
     private final RegisterImporter importer;
     private final List<RegisterSource> sources;
-    private final String country;
+    private final String countries;
     private final HealthcheckPinger pinger;
     private int exitCode = 1;
 
     public ImportCommand(RegisterImporter importer, List<RegisterSource> sources,
-                         @Value("${sponsorcheck.import.source}") String country,
+                         @Value("${sponsorcheck.import.source}") String countries,
                          @Value("${sponsorcheck.import.healthcheck-url:}") String healthcheckUrl) {
         this.importer = importer;
         this.sources = sources;
-        this.country = country;
+        this.countries = countries;
         this.pinger = new HealthcheckPinger(healthcheckUrl);
     }
 
     @Override
     public void run(ApplicationArguments args) {
-        RegisterSource source = sources.stream()
+        // Look every source up first, so a typo fails before any download starts.
+        List<RegisterSource> selected = Arrays.stream(countries.split(","))
+                .map(String::strip)
+                .filter(c -> !c.isEmpty())
+                .map(this::sourceFor)
+                .toList();
+        boolean allSucceeded = true;
+        List<String> lines = new ArrayList<>();
+        for (RegisterSource source : selected) {
+            ImportResult result = importer.run(source);
+            allSucceeded &= result.status() == ImportResult.Status.SUCCEEDED;
+            lines.add(HealthcheckPinger.summary(source.country(), result));
+        }
+        exitCode = allSucceeded && !selected.isEmpty() ? 0 : 1;
+        pinger.report(exitCode == 0, String.join("\n", lines));   // D6: never changes the exit code
+    }
+
+    private RegisterSource sourceFor(String country) {
+        return sources.stream()
                 .filter(s -> s.country().equalsIgnoreCase(country))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("No register source for " + country));
-        ImportResult result = importer.run(source);
-        exitCode = result.status() == ImportResult.Status.SUCCEEDED ? 0 : 1;
-        pinger.report(source.country(), result);   // D6: never changes the exit code
     }
 
     @Override
