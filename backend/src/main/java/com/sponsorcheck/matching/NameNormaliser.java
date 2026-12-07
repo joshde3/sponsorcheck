@@ -22,6 +22,8 @@ public final class NameNormaliser {
             "limited", "ltd", "plc", "llp", "lp", "cic",
             // Netherlands
             "bv", "nv", "vof", "ua",   // "U.A." ends cooperative names ("Cooperatief U.A.")
+            // Denmark: "A/S" and "P/S" become "a s" and "p s" once the slash is a space
+            "a s", "p s", "i s", "k s", "aps", "ivs", "amba", "fmba", "smba",
             // Ireland
             "designated activity company", "company limited by guarantee", "unlimited company",
             "dac", "clg", "uc", "teoranta", "teo",

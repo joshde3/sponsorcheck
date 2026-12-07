@@ -17,6 +17,8 @@ describe('country from text', () => {
     ['Belfast, Northern Ireland', 'GB'], // "Northern Ireland" is the UK, not Ireland
     ['Dublin, County Dublin, Ireland', 'IE'],
     ['Amsterdam, North Holland, Netherlands', 'NL'],
+    ['Copenhagen, Capital Region of Denmark, Denmark', 'DK'],
+    ['Aarhus C', 'DK'],
     ['Remote in Berlin', 'DE'],
   ])('%s -> %s', (text, code) => {
     expect(countryFromText(text)).toBe(code);

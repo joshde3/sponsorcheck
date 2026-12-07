@@ -22,6 +22,8 @@ const HINTS: Record<string, string[]> = {
     'noida', 'kolkata', 'ahmedabad', 'kochi', 'karnataka', 'maharashtra', 'telangana', 'tamil nadu'],
   NL: ['netherlands', 'holland', 'amsterdam', 'rotterdam', 'utrecht', 'eindhoven', 'the hague', 'den haag'],
   IE: ['ireland', 'dublin', 'cork', 'galway', 'limerick'],
+  DK: ['denmark', 'danmark', 'copenhagen', 'københavn', 'kobenhavn', 'aarhus', 'odense', 'aalborg', 'kongens lyngby',
+    'ballerup', 'bagsværd', 'billund'],
   DE: ['germany', 'deutschland', 'berlin', 'munich', 'münchen', 'hamburg', 'frankfurt', 'cologne', 'köln', 'stuttgart', 'düsseldorf'],
   US: ['united states', 'usa', 'new york', 'san francisco', 'seattle', 'boston', 'chicago', 'los angeles'],
   CA: ['canada', 'toronto', 'vancouver', 'montreal'],
@@ -34,7 +36,7 @@ const HINTS: Record<string, string[]> = {
 };
 
 // Codes JSON-LD sometimes uses that aren't ISO alpha-2.
-const CODE_ALIASES: Record<string, string> = { UK: 'GB', GBR: 'GB', IND: 'IN', USA: 'US', NLD: 'NL', IRL: 'IE', DEU: 'DE' };
+const CODE_ALIASES: Record<string, string> = { UK: 'GB', GBR: 'GB', IND: 'IN', USA: 'US', NLD: 'NL', IRL: 'IE', DEU: 'DE', DNK: 'DK' };
 
 const PATTERNS = Object.entries(HINTS).flatMap(([code, names]) =>
   names.map((name) => ({ code, name, regex: new RegExp(`(^|[^\\p{L}])${escape(name)}($|[^\\p{L}])`, 'iu') })),

@@ -67,7 +67,12 @@ export function verdictFor(result: CheckResult, posting: PostingSignal | null = 
         detail: `${r.matches.length} similar name${r.matches.length === 1 ? '' : 's'}. Open Sponsor Check to compare.`,
       };
     case 'NO_MATCH':
-      return { tone: 'no', label: 'Not found', headline: `Not found on the ${register}`, detail: 'The employer may be registered under a different legal name.' };
+      return {
+        tone: 'no',
+        label: 'Not found',
+        headline: `Not found on the ${register}`,
+        detail: (info.kind === 'register' && info.notFoundNote) || 'The employer may be registered under a different legal name.',
+      };
   }
 }
 
