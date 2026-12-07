@@ -47,8 +47,19 @@ describe('countries without a register', () => {
     expect(v).toMatchObject({ tone: 'none', headline: 'No public sponsor register for India' });
   });
 
-  it('marks the Netherlands and Ireland as coming soon', () => {
-    expect(verdictFor({ status: 'no-register', country: 'NL' }).headline).toBe('Netherlands: coming soon');
+  it('marks Ireland as coming soon', () => {
+    expect(verdictFor({ status: 'no-register', country: 'IE' }).headline).toBe('Ireland: coming soon');
+  });
+
+  it('names the Dutch register on a Dutch match, with no town', () => {
+    const v = verdictFor({
+      status: 'answer',
+      response: {
+        country: 'NL', query: 'Booking.com', outcome: 'MATCH', dataAsOf: '2026-12-01',
+        matches: [{ legalName: 'Booking.com B.V.', town: null, matchType: 'EXACT', score: 1, routes: [] }],
+      },
+    });
+    expect(v).toMatchObject({ label: 'Sponsor', headline: 'Licensed sponsor (Dutch IND register of recognised sponsors)', detail: 'Booking.com B.V.' });
   });
 
   it('links Germany to the EU Blue Card page, as a real link with no opener', () => {
