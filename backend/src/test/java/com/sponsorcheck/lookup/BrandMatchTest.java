@@ -61,7 +61,7 @@ class BrandMatchTest {
     void dutchRowsWithoutRoutesGiveAnEmptyRouteList() {
         // The IND register (D35) has no routes or ratings, so the popup must not show "null: null".
         List<SponsorMatch> grouped = LookupService.groupByCompany(List.of(
-                new CandidateRow("Booking.com B.V.", null, null, null, java.time.LocalDate.of(2026, 12, 1), 1.0)),
+                new CandidateRow("Booking.com B.V.", null, null, null, null, java.time.LocalDate.of(2026, 12, 1), 1.0)),
                 MatchType.EXACT);
 
         assertThat(grouped).singleElement().satisfies(m -> {
@@ -75,6 +75,6 @@ class BrandMatchTest {
     }
 
     private static SponsorMatch company(String name, String town, double score) {
-        return new SponsorMatch(name, town, MatchType.SIMILAR, score, List.of(new Route("Skilled Worker", "Worker (A rating)")));
+        return new SponsorMatch(name, town, MatchType.SIMILAR, score, List.of(new Route("Skilled Worker", "Worker (A rating)")), null);
     }
 }

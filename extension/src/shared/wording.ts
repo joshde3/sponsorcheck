@@ -1,6 +1,6 @@
 import { countryName, registerFor } from './countries';
 import type { PostingSignal } from '../detect/posting';
-import type { CheckResult } from './types';
+import type { CheckResponse, CheckResult } from './types';
 
 /**
  * Turns a check result into the words on the badge and popup. Kept in one place because each
@@ -52,6 +52,7 @@ export function verdictFor(result: CheckResult, posting: PostingSignal | null = 
   }
 
   const r = result.response;
+  if (r.country === 'IE') return irishVerdict(r);
   const info = registerFor(r.country);
   const register = info.kind === 'none' ? r.country : info.label;
   const top = r.matches[0];
@@ -68,6 +69,43 @@ export function verdictFor(result: CheckResult, posting: PostingSignal | null = 
     case 'NO_MATCH':
       return { tone: 'no', label: 'Not found', headline: `Not found on the ${register}`, detail: 'The employer may be registered under a different legal name.' };
   }
+}
+
+/**
+ * Ireland has no sponsor licence: any employer can apply for an employment permit. The data says
+ * which employers were issued permits in the last 12 months (D37), so the words say exactly that.
+ */
+function irishVerdict(r: CheckResponse): Verdict {
+  const top = r.matches[0];
+  switch (r.outcome) {
+    case 'MATCH':
+      return {
+        tone: 'yes',
+        label: 'Sponsor',
+        headline: `Got ${permitsText(top?.permitsIssued)} in Ireland in the last 12 months`,
+        detail: top?.legalName ?? '',
+      };
+    case 'POSSIBLE_MATCHES':
+      return {
+        tone: 'maybe',
+        label: 'Maybe',
+        headline: 'Possible matches in Irish employment permit data',
+        detail: `${r.matches.length} similar name${r.matches.length === 1 ? '' : 's'}. Open Sponsor Check to compare.`,
+      };
+    case 'NO_MATCH':
+      return {
+        tone: 'no',
+        label: 'Not found',
+        headline: 'No Irish employment permits in the last 12 months',
+        detail: "Ireland has no sponsor licence, so any employer can apply for a permit. This only says they haven't recently, or used another legal name.",
+      };
+  }
+}
+
+/** 1 -> "1 employment permit", 12 -> "12 employment permits". */
+export function permitsText(n: number | null | undefined): string {
+  const count = n ?? 0;
+  return `${count} employment permit${count === 1 ? '' : 's'}`;
 }
 
 /**

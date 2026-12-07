@@ -79,8 +79,26 @@ describe('countries without a register', () => {
     });
   });
 
-  it('marks Ireland as coming soon', () => {
-    expect(verdictFor({ status: 'no-register', country: 'IE' }).headline).toBe('Ireland: coming soon');
+  describe('Ireland (D37): permit counts, not a licence', () => {
+    const irish = (outcome: 'MATCH' | 'NO_MATCH', permitsIssued: number | null = null) => ({
+      status: 'answer' as const,
+      response: {
+        country: 'IE', query: 'Stripe', outcome, dataAsOf: '2026-11-30',
+        matches: outcome === 'MATCH'
+          ? [{ legalName: 'Stripe Payments Europe Limited', town: null, matchType: 'BRAND' as const, score: 0.5, routes: [], permitsIssued }]
+          : [],
+      },
+    });
+
+    it('says how many permits the employer got', () => {
+      expect(verdictFor(irish('MATCH', 1))).toMatchObject({ tone: 'yes', label: 'Sponsor', headline: 'Got 1 employment permit in Ireland in the last 12 months' });
+      expect(verdictFor(irish('MATCH', 303)).headline).toBe('Got 303 employment permits in Ireland in the last 12 months');
+    });
+
+    it('explains that not found does not mean they cannot sponsor', () => {
+      expect(verdictFor(irish('NO_MATCH'))).toMatchObject({ tone: 'no', headline: 'No Irish employment permits in the last 12 months' });
+      expect(verdictFor(irish('NO_MATCH')).detail).toContain('no sponsor licence');
+    });
   });
 
   it('names the Dutch register on a Dutch match, with no town', () => {

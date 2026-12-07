@@ -2,7 +2,7 @@ import { DISCLAIMER } from '../shared/config';
 import { PICKER_COUNTRIES, countryName } from '../shared/countries';
 import type { CheckResult, Detection, DetectionSource, Message } from '../shared/types';
 import type { PostingSignal } from '../detect/posting';
-import { formatDate, matchTypeLabel, postingLine, verdictFor } from '../shared/wording';
+import { formatDate, matchTypeLabel, permitsText, postingLine, verdictFor } from '../shared/wording';
 
 /**
  * The popup is the last tier of detection (D9) and the way to check a company on any careers page (D8).
@@ -106,15 +106,16 @@ function renderResult(r: CheckResult, posting: PostingSignal | null): void {
         head.append(text('span', 'match-score', matchTypeLabel(m.matchType, m.score)));
         item.append(head);
         if (m.town) item.append(text('div', 'match-town', m.town));
+        if (m.permitsIssued != null) item.append(text('div', 'match-town', `${permitsText(m.permitsIssued)} in the last 12 months`));
         const routes = text('ul', 'routes');
         for (const route of m.routes) routes.append(text('li', '', `${route.route}: ${route.rating}`));
-        item.append(routes);
+        if (m.routes.length > 0) item.append(routes);
         list.append(item);
       }
       box.append(list);
     }
     if (r.response.outcome === 'NO_MATCH') box.append(text('p', 'detail', v.detail));
-    box.append(text('p', 'asof', `Register as of ${formatDate(r.response.dataAsOf)}`));
+    box.append(text('p', 'asof', `Data as of ${formatDate(r.response.dataAsOf)}`));
   } else {
     if (v.detail) box.append(text('p', 'detail', v.detail));
     if (v.link) {
