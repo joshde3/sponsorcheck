@@ -106,8 +106,9 @@ describe('checkCompany', () => {
     expect((await checkCompany('GB', 'Target', deps)).status).toBe('answer');
     expect(await checkCompany('IN', 'Target', deps)).toEqual({ status: 'no-register', country: 'IN' });
     expect((await checkCompany('NL', 'ASML', deps)).status).toBe('answer');
-    expect(await checkCompany('IE', 'Stripe', deps)).toEqual({ status: 'no-register', country: 'IE' });
+    expect((await checkCompany('IE', 'Stripe', deps)).status).toBe('answer');
+    expect(await checkCompany('FR', 'Total', deps)).toEqual({ status: 'no-register', country: 'FR' });
     expect(await checkCompany(null, 'Target', deps)).toEqual({ status: 'unknown-country' });
-    expect(calls).toEqual(['GB:Target', 'NL:ASML']);
+    expect(calls).toEqual(['GB:Target', 'NL:ASML', 'IE:Stripe']);
   });
 });

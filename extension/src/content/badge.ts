@@ -88,7 +88,7 @@ export function showResult(doc: Document, company: string, result: CheckResult, 
       for (const m of r.matches.slice(0, 3)) list.appendChild(el(doc, 'li', '', m.legalName));
       parts.push(list);
     }
-    parts.push(el(doc, 'div', 'muted', `Job post shows "${company}". Register as of ${formatDate(r.dataAsOf)}.`));
+    parts.push(el(doc, 'div', 'muted', `Job post shows "${company}". Data as of ${formatDate(r.dataAsOf)}.`));
   }
   if (posting) {
     const line = postingLine(posting);

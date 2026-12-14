@@ -22,9 +22,13 @@ public record CheckResponse(String country, String query, Outcome outcome, Local
      */
     public enum MatchType { EXACT, SIMILAR, BRAND }
 
-    /** One company: its register lines grouped by legal name and town, with every route it may sponsor on. */
+    /**
+     * One company: its register lines grouped by legal name and town, with every route it may sponsor on.
+     * permitsIssued: Ireland only (D37), employment permits issued in the 12 months up to dataAsOf.
+     * Null for registers that don't count permits.
+     */
     public record SponsorMatch(String legalName, String town, MatchType matchType, double score,
-                               List<Route> routes) {
+                               List<Route> routes, Integer permitsIssued) {
     }
 
     public record Route(String route, String rating) {

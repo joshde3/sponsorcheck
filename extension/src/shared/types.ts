@@ -16,6 +16,8 @@ export interface SponsorMatch {
   matchType: 'EXACT' | 'SIMILAR' | 'BRAND'; // BRAND: "Monzo" vs "Monzo Bank Ltd" (D32)
   score: number;
   routes: Route[];
+  /** Ireland only (D37): employment permits issued in the 12 months up to dataAsOf. */
+  permitsIssued?: number | null;
 }
 
 export interface CheckResponse {
