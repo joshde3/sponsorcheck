@@ -51,17 +51,21 @@ mistake can't run up a bill (D5).
    import should alert, not loop. No healthcheck path and no domain.
 4. **Variables:** the same three database lines as the api service, plus
    ```
-   SPONSORCHECK_IMPORT_SOURCE=GB,NL,IE,DK
+   SPONSORCHECK_IMPORT_SOURCE=GB,NL,IE,DK,US
    SPRING_MAIN_WEB_APPLICATION_TYPE=none
    HEALTHCHECK_URL=https://hc-ping.com/<uuid>
+   JAVA_TOOL_OPTIONS=-Xmx512m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError
    ```
+   The larger heap is for the US files (D39): about 500,000 H-1B case numbers are kept in memory
+   to count each case once. The US part runs once a week; the other days it is skipped and the
+   job uses its usual small amount of memory for the other registers.
    Spring maps `SPONSORCHECK_IMPORT_SOURCE` to `sponsorcheck.import.source`, which switches on
    the import command (D3). With no web server, the app imports each listed register and exits:
    code 0 when every one is live, 1 when any failed. One healthchecks.io ping covers the whole
    run, and its log says which register failed (D35).
 5. First run: either wait for 06:00 UTC, or set the schedule to `*/5 * * * *` for one run and then
    put it back to `0 6 * * *`. The log shows one
-   line per register (about 151,000 rows for GB, 13,000 for NL, 9,600 for IE, 990 for DK), and healthchecks.io shows a green ping.
+   line per register (about 151,000 rows for GB, 13,000 for NL, 9,600 for IE, 990 for DK, and tens of thousands of employers for US; the first US run takes a few minutes), and healthchecks.io shows a green ping.
 6. Check the data: `curl "https://<domain>/v1/check?country=GB&name=monzo"` and
    `curl "https://<domain>/v1/check?country=NL&name=booking.com"` and
    `curl "https://<domain>/v1/check?country=IE&name=google"`.

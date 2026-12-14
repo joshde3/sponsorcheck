@@ -80,6 +80,26 @@ class RegisterImporterTest {
         assertThat(names()).containsExactly("monzo bank");
     }
 
+    @Test
+    void skipsASourceImportedWithinItsMinimumInterval() {
+        RegisterSource weekly = new FakeSource(() -> new SourceSnapshot(URI.create("https://example.org/us.xlsx"),
+                LocalDate.of(2026, 9, 30), List.of(row("Acme Corp"))), java.time.Duration.ofDays(7));
+        assertThat(importer.run(weekly).status()).isEqualTo(ImportResult.Status.SUCCEEDED);
+
+        ImportResult again = importer.run(weekly);
+
+        assertThat(again.status()).isEqualTo(ImportResult.Status.SKIPPED);
+        assertThat(jdbc.sql("SELECT count(*) FROM import_run").query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void neverSkipsASourceWithoutAMinimumInterval() {
+        importer.run(source(List.of(row("Monzo Bank Limited"))));
+
+        assertThat(importer.run(source(List.of(row("Monzo Bank Limited")))).status())
+                .isEqualTo(ImportResult.Status.SUCCEEDED);
+    }
+
     // --- helpers ---
 
     static RegisterRow row(String name) {
@@ -101,7 +121,12 @@ class RegisterImporterTest {
         });
     }
 
-    record FakeSource(java.util.function.Supplier<SourceSnapshot> supplier) implements RegisterSource {
+    record FakeSource(java.util.function.Supplier<SourceSnapshot> supplier, java.time.Duration minimumInterval)
+            implements RegisterSource {
+        FakeSource(java.util.function.Supplier<SourceSnapshot> supplier) {
+            this(supplier, java.time.Duration.ZERO);
+        }
+
         public String country() {
             return "GB";
         }

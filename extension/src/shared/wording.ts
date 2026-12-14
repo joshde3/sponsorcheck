@@ -52,7 +52,8 @@ export function verdictFor(result: CheckResult, posting: PostingSignal | null = 
   }
 
   const r = result.response;
-  if (r.country === 'IE') return irishVerdict(r);
+  const counted = COUNT_WORDING[r.country];
+  if (counted) return countVerdict(r, counted);
   const info = registerFor(r.country);
   const register = info.kind === 'none' ? r.country : info.label;
   const top = r.matches[0];
@@ -77,33 +78,46 @@ export function verdictFor(result: CheckResult, posting: PostingSignal | null = 
 }
 
 /**
- * Ireland has no sponsor licence: any employer can apply for an employment permit. The data says
- * which employers were issued permits in the last 12 months (D37), so the words say exactly that.
+ * Count-based data (D37, D39): no licence list, but a count of what each employer did in the last
+ * 12 months. The words say exactly that, and "Not found" explains it doesn't mean "can't sponsor".
  */
-function irishVerdict(r: CheckResponse): Verdict {
+interface CountWording {
+  /** "Got 303 employment permits in Ireland in the last 12 months" */
+  matched: (n: number | null | undefined) => string;
+  dataName: string;
+  notFound: string;
+  notFoundDetail: string;
+}
+
+const COUNT_WORDING: Record<string, CountWording> = {
+  IE: {
+    matched: (n) => `Got ${permitsText(n)} in Ireland in the last 12 months`,
+    dataName: 'Irish employment permit data',
+    notFound: 'No Irish employment permits in the last 12 months',
+    notFoundDetail: "Ireland has no sponsor licence, so any employer can apply for a permit. This only says they haven't recently, or used another legal name.",
+  },
+  US: {
+    matched: (n) => `Filed ${h1bText(n)} in the last 12 months`,
+    dataName: 'US H-1B filings',
+    notFound: 'No H-1B filings in the last 12 months',
+    notFoundDetail: "Any US employer can sponsor an H-1B. This only says they haven't filed recently, or filed under another legal name.",
+  },
+};
+
+function countVerdict(r: CheckResponse, w: CountWording): Verdict {
   const top = r.matches[0];
   switch (r.outcome) {
     case 'MATCH':
-      return {
-        tone: 'yes',
-        label: 'Sponsor',
-        headline: `Got ${permitsText(top?.permitsIssued)} in Ireland in the last 12 months`,
-        detail: top?.legalName ?? '',
-      };
+      return { tone: 'yes', label: 'Sponsor', headline: w.matched(top?.recentCount), detail: top?.legalName ?? '' };
     case 'POSSIBLE_MATCHES':
       return {
         tone: 'maybe',
         label: 'Maybe',
-        headline: 'Possible matches in Irish employment permit data',
+        headline: `Possible matches in ${w.dataName}`,
         detail: `${r.matches.length} similar name${r.matches.length === 1 ? '' : 's'}. Open Sponsor Check to compare.`,
       };
     case 'NO_MATCH':
-      return {
-        tone: 'no',
-        label: 'Not found',
-        headline: 'No Irish employment permits in the last 12 months',
-        detail: "Ireland has no sponsor licence, so any employer can apply for a permit. This only says they haven't recently, or used another legal name.",
-      };
+      return { tone: 'no', label: 'Not found', headline: w.notFound, detail: w.notFoundDetail };
   }
 }
 
@@ -111,6 +125,17 @@ function irishVerdict(r: CheckResponse): Verdict {
 export function permitsText(n: number | null | undefined): string {
   const count = n ?? 0;
   return `${count} employment permit${count === 1 ? '' : 's'}`;
+}
+
+/** 1 -> "1 H-1B application", 40 -> "40 H-1B applications". */
+export function h1bText(n: number | null | undefined): string {
+  const count = n ?? 0;
+  return `${count} H-1B application${count === 1 ? '' : 's'}`;
+}
+
+/** The per-match line in the popup, for count-based data. */
+export function recentCountText(country: string, n: number): string {
+  return `${country === 'US' ? h1bText(n) : permitsText(n)} in the last 12 months`;
 }
 
 /**

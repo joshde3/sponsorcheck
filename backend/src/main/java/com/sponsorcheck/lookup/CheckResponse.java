@@ -24,11 +24,12 @@ public record CheckResponse(String country, String query, Outcome outcome, Local
 
     /**
      * One company: its register lines grouped by legal name and town, with every route it may sponsor on.
-     * permitsIssued: Ireland only (D37), employment permits issued in the 12 months up to dataAsOf.
-     * Null for registers that don't count permits.
+     * recentCount: a count over the 12 months up to dataAsOf, for data that counts rather than lists.
+     * IE: employment permits issued (D37). US: certified H-1B labour condition applications (D39).
+     * Null for the licence registers (GB, NL, DK).
      */
     public record SponsorMatch(String legalName, String town, MatchType matchType, double score,
-                               List<Route> routes, Integer permitsIssued) {
+                               List<Route> routes, Integer recentCount) {
     }
 
     public record Route(String route, String rating) {

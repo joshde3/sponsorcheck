@@ -54,7 +54,8 @@ public class ImportCommand implements ApplicationRunner, ExitCodeGenerator {
         List<String> lines = new ArrayList<>();
         for (RegisterSource source : selected) {
             ImportResult result = importer.run(source);
-            allSucceeded &= result.status() == ImportResult.Status.SUCCEEDED;
+            allSucceeded &= result.status() == ImportResult.Status.SUCCEEDED
+                    || result.status() == ImportResult.Status.SKIPPED;
             lines.add(HealthcheckPinger.summary(source.country(), result));
         }
         exitCode = allSucceeded && !selected.isEmpty() ? 0 : 1;

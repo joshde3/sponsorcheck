@@ -30,7 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class LookupService {
 
     /** Countries with a register loaded. */
-    static final Set<String> SUPPORTED_COUNTRIES = Set.of("GB", "NL", "IE", "DK");
+    static final Set<String> SUPPORTED_COUNTRIES = Set.of("GB", "NL", "IE", "DK", "US");
 
     /** A similar name must score at least this to count as a confident match. */
     static final double MATCH_THRESHOLD = 0.6;
@@ -51,7 +51,9 @@ public class LookupService {
             // Irish permit data (D37): "Stripe Payments Ireland Limited" style names
             "ireland", "eire",
             // Danish register (D38): "Oticon Denmark A/S"
-            "denmark", "danmark", "nordic", "nordics", "scandinavia");
+            "denmark", "danmark", "nordic", "nordics", "scandinavia",
+            // US H-1B filings (D39): "Siemens USA", "Bosch North America"
+            "usa", "us", "america", "americas", "north");
 
     /** Most companies returned for POSSIBLE_MATCHES. More is noise in a popup. */
     static final int MAX_MATCHES = 5;
@@ -123,7 +125,7 @@ public class LookupService {
             return List.of();
         }
         return brandShaped.stream()
-                .map(c -> new SponsorMatch(c.legalName(), c.town(), MatchType.BRAND, c.score(), c.routes(), c.permitsIssued()))
+                .map(c -> new SponsorMatch(c.legalName(), c.town(), MatchType.BRAND, c.score(), c.routes(), c.recentCount()))
                 .toList();
     }
 
@@ -157,7 +159,7 @@ public class LookupService {
                         group.stream()
                                 .filter(r -> r.route() != null)   // the Dutch register has no routes
                                 .map(r -> new Route(r.route(), r.rating())).distinct().toList(),
-                        group.getFirst().permitsIssued()))
+                        group.getFirst().recentCount()))
                 .sorted(Comparator.comparingDouble(SponsorMatch::score).reversed())
                 .toList();
     }

@@ -85,13 +85,34 @@ describe('countries without a register', () => {
     expect(v.detail).toContain('Pay Limit');
   });
 
+  describe('United States (D39): certified H-1B filings', () => {
+    const us = (outcome: 'MATCH' | 'NO_MATCH', recentCount: number | null = null) => ({
+      status: 'answer' as const,
+      response: {
+        country: 'US', query: 'Stripe', outcome, dataAsOf: '2026-09-30',
+        matches: outcome === 'MATCH'
+          ? [{ legalName: 'Stripe, Inc.', town: null, matchType: 'EXACT' as const, score: 1, routes: [], recentCount }]
+          : [],
+      },
+    });
+
+    it('says how many H-1B applications the employer filed', () => {
+      expect(verdictFor(us('MATCH', 1))).toMatchObject({ tone: 'yes', label: 'Sponsor', headline: 'Filed 1 H-1B application in the last 12 months' });
+      expect(verdictFor(us('MATCH', 412)).headline).toBe('Filed 412 H-1B applications in the last 12 months');
+    });
+
+    it('explains that not found does not mean they cannot sponsor', () => {
+      expect(verdictFor(us('NO_MATCH'))).toMatchObject({ tone: 'no', headline: 'No H-1B filings in the last 12 months' });
+    });
+  });
+
   describe('Ireland (D37): permit counts, not a licence', () => {
-    const irish = (outcome: 'MATCH' | 'NO_MATCH', permitsIssued: number | null = null) => ({
+    const irish = (outcome: 'MATCH' | 'NO_MATCH', recentCount: number | null = null) => ({
       status: 'answer' as const,
       response: {
         country: 'IE', query: 'Stripe', outcome, dataAsOf: '2026-11-30',
         matches: outcome === 'MATCH'
-          ? [{ legalName: 'Stripe Payments Europe Limited', town: null, matchType: 'BRAND' as const, score: 0.5, routes: [], permitsIssued }]
+          ? [{ legalName: 'Stripe Payments Europe Limited', town: null, matchType: 'BRAND' as const, score: 0.5, routes: [], recentCount }]
           : [],
       },
     });
