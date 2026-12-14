@@ -79,6 +79,12 @@ describe('countries without a register', () => {
     });
   });
 
+  it('explains that Danish certification is optional when an employer is not found (D38)', () => {
+    const v = verdictFor({ status: 'answer', response: { country: 'DK', query: 'Acme', outcome: 'NO_MATCH', dataAsOf: '2026-10-21', matches: [] } });
+    expect(v).toMatchObject({ tone: 'no', headline: 'Not found on the Danish Fast-track Scheme list' });
+    expect(v.detail).toContain('Pay Limit');
+  });
+
   describe('Ireland (D37): permit counts, not a licence', () => {
     const irish = (outcome: 'MATCH' | 'NO_MATCH', permitsIssued: number | null = null) => ({
       status: 'answer' as const,

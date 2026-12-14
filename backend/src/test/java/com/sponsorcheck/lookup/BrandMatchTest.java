@@ -17,6 +17,7 @@ class BrandMatchTest {
         assertThat(LookupService.isBrandPlusExtraWords("acme", "ACME UK Holdings Limited")).isTrue();
         assertThat(LookupService.isBrandPlusExtraWords("deliveroo", "Acme Ltd t/a Deliveroo Group")).isTrue();
         assertThat(LookupService.isBrandPlusExtraWords("adyen", "Adyen Nederland B.V.")).isTrue();   // Dutch register
+        assertThat(LookupService.isBrandPlusExtraWords("oticon", "Oticon Denmark A/S")).isTrue();     // Danish register
     }
 
     @Test

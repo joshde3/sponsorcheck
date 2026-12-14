@@ -231,3 +231,10 @@ Status: **Accepted**. Plan approved by Joshua on 22 Nov 2026.
 - **Checked on the real files:** January to November 2026 plus December 2025 gives 9,635 employers and 39,234 permits, which equals the files' own totals (36,794 + 2,440).
 - **Trade-off:** Two downloads and a little date logic instead of one file. POI adds several MB to the jar. The data is monthly and lags by a few weeks.
 
+## D38. Denmark: SIRI's list of Fast-track certified companies
+- **Decision (country order chosen by Joshua, 7 Dec 2026: Denmark, then US, then Canada):** `SiriCertifiedSource` reads https://nyidanmark.dk/en-GB/Words-and-concepts/SIRI/Certified-companies with Jsoup, like the Dutch page (D35). One table pasted from Excel, so the headings are the first row's cells, pinned as "Name of company" and "CVR no.". The date comes from the byline "Last updated 21-10-2026". 991 companies in October 2026.
+- **What it means:** Certified companies may hire through the Fast-track Scheme (faster processing, the employee can start sooner). Certification is optional: any Danish employer can hire through the Pay Limit or Positive List schemes. So "Not found" on this list explains that, instead of the usual "may use a different legal name".
+- **CVR numbers:** stored in `source_ref`. The real list has two typos (a 9-digit and a 7-digit number). We never match on CVR, so any run of 6 to 10 digits is accepted; text in that column still rejects the import.
+- **Matching:** The normaliser now drops Danish legal forms: A/S, ApS, P/S, I/S, K/S, IVS, AMBA, FMBA, SMBA ("A/S" becomes "a s" once the slash is a space, so it is listed as a two-word form). Brand words gain "denmark", "danmark", "nordic", "nordics", "scandinavia" ("Oticon" matches "Oticon Denmark A/S").
+- **Trade-off:** A small list (about 1,000) next to the UK's 150,000, so most Danish employers will be "Not found" even when they could sponsor. The wording says so.
+

@@ -30,7 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class LookupService {
 
     /** Countries with a register loaded. */
-    static final Set<String> SUPPORTED_COUNTRIES = Set.of("GB", "NL", "IE");
+    static final Set<String> SUPPORTED_COUNTRIES = Set.of("GB", "NL", "IE", "DK");
 
     /** A similar name must score at least this to count as a confident match. */
     static final double MATCH_THRESHOLD = 0.6;
@@ -49,7 +49,9 @@ public class LookupService {
             // Dutch register (D35): "Booking.com Nederland B.V." is still Booking.com
             "nederland", "netherlands", "benelux",
             // Irish permit data (D37): "Stripe Payments Ireland Limited" style names
-            "ireland", "eire");
+            "ireland", "eire",
+            // Danish register (D38): "Oticon Denmark A/S"
+            "denmark", "danmark", "nordic", "nordics", "scandinavia");
 
     /** Most companies returned for POSSIBLE_MATCHES. More is noise in a popup. */
     static final int MAX_MATCHES = 5;
