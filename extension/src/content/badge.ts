@@ -70,7 +70,7 @@ export function showPending(doc: Document, company: string): void {
 }
 
 export function showResult(doc: Document, company: string, result: CheckResult, posting: PostingSignal | null = null): void {
-  const v = verdictFor(result);
+  const v = verdictFor(result, posting);
   const parts = [el(doc, 'div', 'label', v.label), el(doc, 'div', 'headline', v.headline)];
   if (v.detail) parts.push(el(doc, 'div', 'detail', v.detail));
 

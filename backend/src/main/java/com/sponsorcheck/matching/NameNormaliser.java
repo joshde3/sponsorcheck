@@ -21,7 +21,7 @@ public final class NameNormaliser {
             "limited liability partnership", "public limited company", "community interest company",
             "limited", "ltd", "plc", "llp", "lp", "cic",
             // Netherlands
-            "bv", "nv", "vof",
+            "bv", "nv", "vof", "ua",   // "U.A." ends cooperative names ("Cooperatief U.A.")
             // Ireland
             "designated activity company", "company limited by guarantee", "unlimited company",
             "dac", "clg", "uc", "teoranta", "teo",

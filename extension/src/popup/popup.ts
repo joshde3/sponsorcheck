@@ -87,12 +87,12 @@ async function check(name: string, country: string | null): Promise<void> {
   const pending = text('div', 'verdict pending');
   pending.append(text('p', 'label', 'Checking'), text('p', 'headline', `${name}…`));
   result.replaceChildren(pending);
-  const message: Message = { type: 'check', name, country };
+  const message: Message = { type: 'check', name, country, posting: pagePosting };
   renderResult((await chrome.runtime.sendMessage(message)) as CheckResult, pagePosting);
 }
 
 function renderResult(r: CheckResult, posting: PostingSignal | null): void {
-  const v = verdictFor(r);
+  const v = verdictFor(r, posting);
   const box = text('div', `verdict ${v.tone}`);
   box.append(text('p', 'label', v.label), text('p', 'headline', v.headline));
 

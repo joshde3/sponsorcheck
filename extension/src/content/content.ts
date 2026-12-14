@@ -37,7 +37,7 @@ function start(): void {
       return;
     }
     showPending(document, found.name);
-    const message: Message = { type: 'check', name: found.name, country: found.country };
+    const message: Message = { type: 'check', name: found.name, country: found.country, posting: found.posting };
     chrome.runtime.sendMessage(message).then((result: CheckResult) => {
       // Ignore a late answer for a job the user has already moved away from.
       if (current === found) showResult(document, found.name, result, found.posting);

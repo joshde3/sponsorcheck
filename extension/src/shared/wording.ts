@@ -16,7 +16,11 @@ export interface Verdict {
   link?: { text: string; href: string };
 }
 
-export function verdictFor(result: CheckResult): Verdict {
+/**
+ * @param posting what the job post says about sponsorship (D33). It only decides the verdict where
+ *   the country has no register we read (D36); where we have a register, the register decides.
+ */
+export function verdictFor(result: CheckResult, posting: PostingSignal | null = null): Verdict {
   switch (result.status) {
     case 'error':
       return { tone: 'none', label: "Couldn't check", headline: 'Sponsor Check', detail: result.error };
@@ -30,6 +34,8 @@ export function verdictFor(result: CheckResult): Verdict {
     case 'no-register': {
       const info = registerFor(result.country);
       const name = countryName(result.country);
+      const fromPost = postingVerdict(name, posting);
+      if (fromPost) return fromPost;
       if (info.kind === 'planned') {
         return { tone: 'none', label: 'Coming soon', headline: `${name}: coming soon`, detail: `Sponsor Check will read the ${info.label} in a later version.` };
       }
@@ -62,6 +68,31 @@ export function verdictFor(result: CheckResult): Verdict {
     case 'NO_MATCH':
       return { tone: 'no', label: 'Not found', headline: `Not found on the ${register}`, detail: 'The employer may be registered under a different legal name.' };
   }
+}
+
+/**
+ * D36: with no register to check, the job post's own words are the best evidence there is, so a
+ * clear "we sponsor" turns the verdict green and a clear "no sponsorship" turns it red. The headline
+ * says the answer comes from the post, and the quote is shown underneath.
+ */
+function postingVerdict(countryName: string, posting: PostingSignal | null): Verdict | null {
+  if (posting?.stance === 'offers') {
+    return {
+      tone: 'yes',
+      label: 'Sponsor',
+      headline: 'The job post offers visa sponsorship',
+      detail: `${countryName} has no public sponsor register we can check, so this is the employer's own statement.`,
+    };
+  }
+  if (posting?.stance === 'no-sponsorship') {
+    return {
+      tone: 'no',
+      label: 'No sponsorship',
+      headline: 'The job post says it does not sponsor visas',
+      detail: `${countryName} has no public sponsor register we can check, so this is the employer's own statement.`,
+    };
+  }
+  return null;
 }
 
 /** "2026-11-19" -> "19 Nov 2026". Parsed by hand so the user's time zone can't shift the day. */

@@ -41,3 +41,7 @@ java -jar build/libs/sponsorcheck-backend-0.1.0.jar \
 ```
 
 Tests start their own Postgres in Docker: `cd backend && ./gradlew test`.
+
+## Deploying
+
+See [DEPLOY.md](DEPLOY.md) for the Railway setup (Postgres, api, daily import cron, healthchecks.io alert).

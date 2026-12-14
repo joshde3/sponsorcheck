@@ -54,5 +54,6 @@ export interface Detection {
 
 // Messages between the content script, popup and service worker.
 export type Message =
-  | { type: 'check'; name: string; country: string | null }
+  // posting only colours the toolbar mark where there is no register (D36); the API never sees it.
+  | { type: 'check'; name: string; country: string | null; posting?: PostingSignal | null }
   | { type: 'get-detection' };
