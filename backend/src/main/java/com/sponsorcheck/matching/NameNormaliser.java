@@ -27,6 +27,8 @@ public final class NameNormaliser {
             // Ireland
             "designated activity company", "company limited by guarantee", "unlimited company",
             "dac", "clg", "uc", "teoranta", "teo",
+            // Canada: "ULC" (unlimited liability company) and the French "Ltée", "Limitée", "Incorporée" (accents are removed first)
+            "ulc", "ltee", "limitee", "incorporee",
             // International forms that appear on job sites
             "private limited", "pvt", "gmbh", "ag", "inc", "incorporated", "llc", "corp", "corporation", "sa", "sarl");
 

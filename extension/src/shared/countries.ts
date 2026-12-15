@@ -14,6 +14,7 @@ const REGISTERS: Record<string, RegisterInfo> = {
   NL: { kind: 'register', label: 'Dutch IND register of recognised sponsors' },
   IE: { kind: 'register', label: 'Irish employment permit statistics' },
   US: { kind: 'register', label: 'US H-1B filings (Department of Labor)' },
+  CA: { kind: 'register', label: 'Canadian LMIA approvals (ESDC)' },
   DK: {
     kind: 'register',
     label: 'Danish Fast-track Scheme list',
