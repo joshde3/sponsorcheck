@@ -51,7 +51,7 @@ mistake can't run up a bill (D5).
    import should alert, not loop. No healthcheck path and no domain.
 4. **Variables:** the same three database lines as the api service, plus
    ```
-   SPONSORCHECK_IMPORT_SOURCE=GB,NL,IE,DK,US
+   SPONSORCHECK_IMPORT_SOURCE=GB,NL,IE,DK,US,CA
    SPRING_MAIN_WEB_APPLICATION_TYPE=none
    HEALTHCHECK_URL=https://hc-ping.com/<uuid>
    JAVA_TOOL_OPTIONS=-Xmx512m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError

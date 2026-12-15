@@ -20,6 +20,8 @@ describe('country from text', () => {
     ['Copenhagen, Capital Region of Denmark, Denmark', 'DK'],
     ['Aarhus C', 'DK'],
     ['Remote in Berlin', 'DE'],
+    ['Toronto, Ontario, Canada', 'CA'],
+    ['Montréal, QC', 'CA'],
   ])('%s -> %s', (text, code) => {
     expect(countryFromText(text)).toBe(code);
   });

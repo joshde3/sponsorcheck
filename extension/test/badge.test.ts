@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { showResult } from '../src/content/badge';
 import type { CheckResponse } from '../src/shared/types';
-import { formatDate, verdictFor } from '../src/shared/wording';
+import { formatDate, recentCountText, verdictFor } from '../src/shared/wording';
 
 const match: CheckResponse = {
   country: 'GB',
@@ -103,6 +103,32 @@ describe('countries without a register', () => {
 
     it('explains that not found does not mean they cannot sponsor', () => {
       expect(verdictFor(us('NO_MATCH'))).toMatchObject({ tone: 'no', headline: 'No H-1B filings in the last 12 months' });
+    });
+  });
+
+  describe('Canada (D40): LMIA-approved positions', () => {
+    const ca = (outcome: 'MATCH' | 'NO_MATCH', recentCount: number | null = null) => ({
+      status: 'answer' as const,
+      response: {
+        country: 'CA', query: 'Shopify', outcome, dataAsOf: '2026-06-30',
+        matches: outcome === 'MATCH'
+          ? [{ legalName: 'Shopify Inc.', town: null, matchType: 'EXACT' as const, score: 1, routes: [], recentCount }]
+          : [],
+      },
+    });
+
+    it('says how many foreign worker positions were approved', () => {
+      expect(verdictFor(ca('MATCH', 1))).toMatchObject({
+        tone: 'yes', label: 'Sponsor', headline: 'Approved for 1 foreign worker position (LMIA) in the last 12 months',
+      });
+      expect(verdictFor(ca('MATCH', 104)).headline).toBe('Approved for 104 foreign worker positions (LMIA) in the last 12 months');
+      expect(recentCountText('CA', 8)).toBe('8 foreign worker positions (LMIA) in the last 12 months');
+    });
+
+    it('explains that not found does not mean they cannot hire from abroad', () => {
+      const v = verdictFor(ca('NO_MATCH'));
+      expect(v).toMatchObject({ tone: 'no', label: 'Not found', headline: 'No LMIA approvals in the last 12 months' });
+      expect(v.detail).toContain('intra-company');
     });
   });
 

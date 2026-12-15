@@ -78,7 +78,7 @@ export function verdictFor(result: CheckResult, posting: PostingSignal | null = 
 }
 
 /**
- * Count-based data (D37, D39): no licence list, but a count of what each employer did in the last
+ * Count-based data (D37, D39, D40): no licence list, but a count of what each employer did in the last
  * 12 months. The words say exactly that, and "Not found" explains it doesn't mean "can't sponsor".
  */
 interface CountWording {
@@ -101,6 +101,13 @@ const COUNT_WORDING: Record<string, CountWording> = {
     dataName: 'US H-1B filings',
     notFound: 'No H-1B filings in the last 12 months',
     notFoundDetail: "Any US employer can sponsor an H-1B. This only says they haven't filed recently, or filed under another legal name.",
+  },
+  CA: {
+    matched: (n) => `Approved for ${lmiaText(n)} in the last 12 months`,
+    dataName: 'Canadian LMIA data',
+    notFound: 'No LMIA approvals in the last 12 months',
+    notFoundDetail:
+      "Canada has no sponsor licence, and some work permits (such as intra-company transfers) don't need an LMIA. This only says they had none approved recently, or used another legal name.",
   },
 };
 
@@ -133,9 +140,17 @@ export function h1bText(n: number | null | undefined): string {
   return `${count} H-1B application${count === 1 ? '' : 's'}`;
 }
 
+/** 1 -> "1 foreign worker position (LMIA)", 5 -> "5 foreign worker positions (LMIA)". */
+export function lmiaText(n: number | null | undefined): string {
+  const count = n ?? 0;
+  return `${count} foreign worker position${count === 1 ? '' : 's'} (LMIA)`;
+}
+
+const COUNT_TEXT: Record<string, (n: number) => string> = { US: h1bText, CA: lmiaText };
+
 /** The per-match line in the popup, for count-based data. */
 export function recentCountText(country: string, n: number): string {
-  return `${country === 'US' ? h1bText(n) : permitsText(n)} in the last 12 months`;
+  return `${(COUNT_TEXT[country] ?? permitsText)(n)} in the last 12 months`;
 }
 
 /**

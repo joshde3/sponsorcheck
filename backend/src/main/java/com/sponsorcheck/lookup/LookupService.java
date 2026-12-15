@@ -30,7 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class LookupService {
 
     /** Countries with a register loaded. */
-    static final Set<String> SUPPORTED_COUNTRIES = Set.of("GB", "NL", "IE", "DK", "US");
+    static final Set<String> SUPPORTED_COUNTRIES = Set.of("GB", "NL", "IE", "DK", "US", "CA");
 
     /** A similar name must score at least this to count as a confident match. */
     static final double MATCH_THRESHOLD = 0.6;
@@ -53,7 +53,9 @@ public class LookupService {
             // Danish register (D38): "Oticon Denmark A/S"
             "denmark", "danmark", "nordic", "nordics", "scandinavia",
             // US H-1B filings (D39): "Siemens USA", "Bosch North America"
-            "usa", "us", "america", "americas", "north");
+            "usa", "us", "america", "americas", "north",
+            // Canadian LMIA data (D40): "Amazon Development Centre Canada ULC"
+            "canada", "canadian");
 
     /** Most companies returned for POSSIBLE_MATCHES. More is noise in a popup. */
     static final int MAX_MATCHES = 5;

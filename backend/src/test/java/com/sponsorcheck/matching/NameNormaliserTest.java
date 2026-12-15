@@ -23,6 +23,9 @@ class NameNormaliserTest {
             Accura Advokatpartnerselskab        | accura advokatpartnerselskab
             Novo Nordisk ApS                    | novo nordisk
             Stripe Payments Europe DAC          | stripe payments europe
+            Amazon Development Centre Canada ULC | amazon development centre canada
+            Sobeys Capital Incorporée           | sobeys capital
+            Les Aliments Dainty Foods Ltée      | les aliments dainty foods
             Acme Widgets Public Limited Company | acme widgets
             Acme UK Ltd PLC                     | acme uk
             Siemens AG                          | siemens

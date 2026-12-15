@@ -16,7 +16,7 @@ export interface SponsorMatch {
   matchType: 'EXACT' | 'SIMILAR' | 'BRAND'; // BRAND: "Monzo" vs "Monzo Bank Ltd" (D32)
   score: number;
   routes: Route[];
-  /** Count-based data only, over the 12 months up to dataAsOf. IE: permits issued (D37). US: certified H-1B filings (D39). */
+  /** Count-based data only, over the 12 months up to dataAsOf. IE: permits issued (D37). US: certified H-1B filings (D39). CA: LMIA-approved positions (D40). */
   recentCount?: number | null;
 }
 
