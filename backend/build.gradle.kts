@@ -39,6 +39,10 @@ dependencies {
 
     // Reading the Irish permit statistics, which are Excel files (D37)
     implementation("org.apache.poi:poi-ooxml:6.0.0")
+    // Streaming reader for the US files, which are too big to load into memory at once (D39)
+    implementation("com.github.pjfanning:excel-streaming-reader:6.0.0")
+    // Optional in that library, needed for its temp-file-backed shared strings
+    implementation("com.github.pjfanning:poi-shared-strings:3.0.0")
 
     // Tests against a real Postgres in Docker (D17)
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")

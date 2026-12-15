@@ -48,6 +48,17 @@ class ImportCommandTest {
     }
 
     @Test
+    void aSkippedRegisterCountsAsFine() {
+        when(importer.run(gb)).thenReturn(new ImportResult(ImportResult.Status.SUCCEEDED, 1, null));
+        when(importer.run(nl)).thenReturn(new ImportResult(ImportResult.Status.SKIPPED, 0, "fresh"));
+
+        ImportCommand cmd = command("GB,NL");
+        cmd.run(new DefaultApplicationArguments());
+
+        assertThat(cmd.getExitCode()).isZero();
+    }
+
+    @Test
     void unknownCountryStopsBeforeAnyDownload() {
         assertThatThrownBy(() -> command("GB,XX").run(new DefaultApplicationArguments()))
                 .hasMessageContaining("XX");

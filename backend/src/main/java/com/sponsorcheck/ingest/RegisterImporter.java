@@ -2,6 +2,8 @@ package com.sponsorcheck.ingest;
 
 import com.sponsorcheck.matching.NameNormaliser;
 import java.sql.Date;
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -39,6 +41,12 @@ public class RegisterImporter {
     }
 
     public ImportResult run(RegisterSource source) {
+        Optional<Instant> lastGood = lastSuccess(source.country());
+        if (!source.minimumInterval().isZero() && lastGood.isPresent()
+                && lastGood.get().plus(source.minimumInterval()).isAfter(Instant.now())) {
+            // Not recorded in import_run: nothing was attempted.
+            return new ImportResult(ImportResult.Status.SKIPPED, 0, "last good import " + lastGood.get());
+        }
         long runId = startRun(source.country());
         SourceSnapshot snapshot;
         try {
@@ -90,17 +98,28 @@ public class RegisterImporter {
             for (String name : NameNormaliser.splitTradingAs(row.legalName())) {
                 batch.add(new Object[] {
                         country, row.legalName(), NameNormaliser.normalise(name), row.town(), row.route(),
-                        row.rating(), row.sourceRef(), row.permitsIssued(), Date.valueOf(snapshot.dataAsOf())});
+                        row.rating(), row.sourceRef(), row.recentCount(), Date.valueOf(snapshot.dataAsOf())});
             }
         }
         for (int from = 0; from < batch.size(); from += BATCH_SIZE) {
             jdbcTemplate.batchUpdate("""
                     INSERT INTO register_entry (country, legal_name, normalised_name, town, route,
-                                                rating, source_ref, permits_issued, data_as_of)
+                                                rating, source_ref, recent_count, data_as_of)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, batch.subList(from, Math.min(from + BATCH_SIZE, batch.size())));
         }
         return batch.size();
+    }
+
+    private Optional<Instant> lastSuccess(String country) {
+        return jdbc.sql("""
+                        SELECT max(finished_at) FROM import_run
+                        WHERE source = ? AND status = 'SUCCEEDED'
+                        """)
+                .param(country)
+                .query(OffsetDateTime.class)   // pgjdbc maps timestamptz to OffsetDateTime, not Instant
+                .optional()
+                .map(OffsetDateTime::toInstant);
     }
 
     private long startRun(String country) {

@@ -10,5 +10,5 @@ public record RegisterRow(
         String route,
         String rating,
         String sourceRef,
-        Integer permitsIssued) {
+        Integer recentCount) {
 }

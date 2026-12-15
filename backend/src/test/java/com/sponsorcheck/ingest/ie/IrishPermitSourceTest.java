@@ -100,6 +100,6 @@ class IrishPermitSourceTest {
     }
 
     private static Map<String, Integer> permits(SourceSnapshot snapshot) {
-        return snapshot.rows().stream().collect(Collectors.toMap(RegisterRow::legalName, RegisterRow::permitsIssued));
+        return snapshot.rows().stream().collect(Collectors.toMap(RegisterRow::legalName, RegisterRow::recentCount));
     }
 }
