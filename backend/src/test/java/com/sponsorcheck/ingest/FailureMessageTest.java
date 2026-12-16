@@ -20,6 +20,16 @@ class FailureMessageTest {
     }
 
     @Test
+    void cutsALongHttpErrorBody() {
+        var e = new IllegalStateException("403 Forbidden: " + "<HTML>Access Denied</HTML>".repeat(100));
+
+        assertThat(RegisterImporter.describe(e))
+                .hasSize(RegisterImporter.MAX_MESSAGE + 3)
+                .startsWith("java.lang.IllegalStateException: 403 Forbidden")
+                .endsWith("...");
+    }
+
+    @Test
     void anExceptionWithoutCauseIsJustItself() {
         assertThat(RegisterImporter.describe(new IllegalStateException("boom")))
                 .isEqualTo("java.lang.IllegalStateException: boom");

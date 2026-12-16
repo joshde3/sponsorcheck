@@ -29,6 +29,8 @@ public class RegisterImporter {
 
     private static final Logger log = LoggerFactory.getLogger(RegisterImporter.class);
     private static final int BATCH_SIZE = 1_000;
+    /** Longest failure message kept in the log line and import_run.message. */
+    static final int MAX_MESSAGE = 500;
 
     private final JdbcClient jdbc;
     private final JdbcTemplate jdbcTemplate;   // only for batch inserts, which JdbcClient doesn't offer
@@ -88,7 +90,9 @@ public class RegisterImporter {
         while (root.getCause() != null && root.getCause() != root) {
             root = root.getCause();
         }
-        return root == e ? e.toString() : e + " (cause: " + root + ")";
+        String text = root == e ? e.toString() : e + " (cause: " + root + ")";
+        // An HTTP error's text includes the response body, e.g. a CDN's whole "Access Denied" page.
+        return text.length() <= MAX_MESSAGE ? text : text.substring(0, MAX_MESSAGE) + "...";
     }
 
     private Optional<String> validate(RegisterSource source, SourceSnapshot snapshot) {
