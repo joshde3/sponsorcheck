@@ -20,6 +20,9 @@ spring:
       connect-timeout: 10s
 
 sponsorcheck:
+  http:
+    # Sent with every register download (D42). Honest, not a browser imitation.
+    user-agent: sponsorcheck/0.1 (+https://github.com/joshde3/sponsorcheck)
   import:
     # healthchecks.io ping URL for the import job (D6). Empty = no ping (local runs).
     healthcheck-url: ${HEALTHCHECK_URL:}
