@@ -3,6 +3,8 @@ package com.sponsorcheck.ingest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.ExitCodeGenerator;
@@ -26,6 +28,8 @@ import org.springframework.stereotype.Component;
 @Component
 @ConditionalOnProperty("sponsorcheck.import.source")
 public class ImportCommand implements ApplicationRunner, ExitCodeGenerator {
+
+    private static final Logger log = LoggerFactory.getLogger(ImportCommand.class);
 
     private final RegisterImporter importer;
     private final List<RegisterSource> sources;
@@ -53,13 +57,27 @@ public class ImportCommand implements ApplicationRunner, ExitCodeGenerator {
         boolean allSucceeded = true;
         List<String> lines = new ArrayList<>();
         for (RegisterSource source : selected) {
-            ImportResult result = importer.run(source);
+            ImportResult result = runOne(source);
             allSucceeded &= result.status() == ImportResult.Status.SUCCEEDED
                     || result.status() == ImportResult.Status.SKIPPED;
             lines.add(HealthcheckPinger.summary(source.country(), result));
         }
         exitCode = allSucceeded && !selected.isEmpty() ? 0 : 1;
         pinger.report(exitCode == 0, String.join("\n", lines));   // D6: never changes the exit code
+    }
+
+    /**
+     * The importer already turns download and parse errors into a FAILED result. This is the last
+     * safety net, for anything else (say the database drops mid-run): one register's crash must not
+     * stop the ones listed after it.
+     */
+    private ImportResult runOne(RegisterSource source) {
+        try {
+            return importer.run(source);
+        } catch (RuntimeException e) {
+            log.error("Import of {} crashed", source.country(), e);
+            return new ImportResult(ImportResult.Status.FAILED, 0, e.toString());
+        }
     }
 
     private RegisterSource sourceFor(String country) {

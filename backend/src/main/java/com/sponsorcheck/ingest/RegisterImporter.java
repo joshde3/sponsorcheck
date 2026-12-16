@@ -54,8 +54,8 @@ public class RegisterImporter {
         } catch (SourceFormatException e) {
             return finish(runId, null, new ImportResult(ImportResult.Status.REJECTED, 0, e.getMessage()));
         } catch (RuntimeException e) {
-            log.error("Import of {} failed", source.country(), e);
-            return finish(runId, null, new ImportResult(ImportResult.Status.FAILED, 0, e.toString()));
+            log.error("Import of {} failed: {}", source.country(), describe(e), e);
+            return finish(runId, null, new ImportResult(ImportResult.Status.FAILED, 0, describe(e)));
         }
 
         Optional<String> problem = validate(source, snapshot);
@@ -64,8 +64,31 @@ public class RegisterImporter {
                     new ImportResult(ImportResult.Status.REJECTED, snapshot.rows().size(), problem.get()));
         }
 
-        int inserted = tx.execute(status -> replaceRows(source.country(), snapshot));
+        int inserted;
+        try {
+            inserted = tx.execute(status -> replaceRows(source.country(), snapshot));
+        } catch (RuntimeException e) {
+            // The transaction rolled back, so the old rows are still live. Record why, rather than
+            // leaving this run marked RUNNING forever.
+            log.error("Saving {} failed", source.country(), e);
+            return finish(runId, snapshot,
+                    new ImportResult(ImportResult.Status.FAILED, snapshot.rows().size(), e.toString()));
+        }
         return finish(runId, snapshot, new ImportResult(ImportResult.Status.SUCCEEDED, inserted, null));
+    }
+
+    /**
+     * The exception plus its root cause. Spring wraps network errors as "I/O error on GET request
+     * for ...: null", where "null" is the message of a cause that has none (the JDK's
+     * ConnectException often has none). The root cause's class name is what tells you it was a
+     * connect timeout rather than, say, a TLS or DNS problem.
+     */
+    static String describe(Throwable e) {
+        Throwable root = e;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        return root == e ? e.toString() : e + " (cause: " + root + ")";
     }
 
     private Optional<String> validate(RegisterSource source, SourceSnapshot snapshot) {

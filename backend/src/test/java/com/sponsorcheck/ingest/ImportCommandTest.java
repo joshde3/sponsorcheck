@@ -48,6 +48,18 @@ class ImportCommandTest {
     }
 
     @Test
+    void aCrashingRegisterDoesNotStopTheOnesAfterIt() {
+        when(importer.run(gb)).thenThrow(new IllegalStateException("database went away"));
+        when(importer.run(nl)).thenReturn(new ImportResult(ImportResult.Status.SUCCEEDED, 13128, null));
+
+        ImportCommand cmd = command("GB,NL");
+        cmd.run(new DefaultApplicationArguments());
+
+        verify(importer).run(nl);
+        assertThat(cmd.getExitCode()).isEqualTo(1);
+    }
+
+    @Test
     void aSkippedRegisterCountsAsFine() {
         when(importer.run(gb)).thenReturn(new ImportResult(ImportResult.Status.SUCCEEDED, 1, null));
         when(importer.run(nl)).thenReturn(new ImportResult(ImportResult.Status.SKIPPED, 0, "fresh"));
