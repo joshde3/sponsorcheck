@@ -11,6 +11,13 @@ spring:
     password: ${DATABASE_PASSWORD:}
     hikari:
       maximum-pool-size: 5   # small instance, few concurrent requests
+  http:
+    clients:
+      # Every register download goes through Spring's RestClient. Without this, the JDK client has
+      # no connect timeout and waits on the operating system (about 21s per address on Windows),
+      # then fails with a message of just "null". 10s is plenty for a reachable site. No read
+      # timeout: the US files are over 50 MB and slow links take minutes.
+      connect-timeout: 10s
 
 sponsorcheck:
   import:
